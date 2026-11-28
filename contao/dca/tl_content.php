@@ -68,14 +68,11 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_levels'] =
 
 // Prototyped in /tmp as "Variante A4" (velo-unterstuetzer-anmeldung-hell-v2.html) -- email +
 // Sicherheitsfrage signup form, frontend-only validation for now (see velo_signup.html.twig's
-// inline <script>), no backend/API call yet. velo_btn_secondary_label/_page (shared with
-// velo_join's secondary button, formerly also velo_hero's -- removed there 2026-11-26) double
-// as the "Als Firma/Organisation anmelden" link here -- same shape (label + page target), no
-// need for a dedicated field pair.
+// inline <script>), no backend/API call yet. Fully static copy now (2026-11-28, matching the
+// live "Werde Unterstützer:in" section at /initiative/unterstuetzen exactly) -- no backend
+// fields at all, same pattern as velo_404.
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_signup'] =
     '{type_legend},type;'.
-    '{section_legend},velo_section_eyebrow,velo_section_heading,velo_section_lead;'.
-    '{buttons_legend},velo_btn_primary_label,velo_btn_secondary_label,velo_btn_secondary_page;'.
     '{invisible_legend:hide},invisible,start,stop';
 
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_positions'] =
@@ -199,15 +196,6 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['velo_hero_title'] = [
    tl_module.jumpTo field. */
 $GLOBALS['TL_DCA']['tl_content']['fields']['velo_btn_primary_page'] = [
     'label'      => ['Primär-Button Ziel-Seite', 'Seite, auf die der Button verlinkt'],
-    'inputType'  => 'pageTree',
-    'foreignKey' => 'tl_page.title',
-    'eval'       => ['fieldType' => 'radio', 'tl_class' => 'clr'],
-    'sql'        => "int(10) unsigned NOT NULL default 0",
-    'relation'   => ['type' => 'hasOne', 'load' => 'lazy'],
-];
-
-$GLOBALS['TL_DCA']['tl_content']['fields']['velo_btn_secondary_page'] = [
-    'label'      => ['Sekundär-Button Ziel-Seite', 'Seite, auf die der Button verlinkt'],
     'inputType'  => 'pageTree',
     'foreignKey' => 'tl_page.title',
     'eval'       => ['fieldType' => 'radio', 'tl_class' => 'clr'],

@@ -1,11 +1,13 @@
 {# velo_signup content element — Unterstützer-Anmeldung per E-Mail. Basis: "Variante A4" aus
    /tmp/velo-unterstuetzer-anmeldung-hell-v2.html (heller 2-spaltiger Aufbau wie das dunkle Band,
-   Icon inline neben Eyebrow+Heading). Noch ohne Backend/API -- das <script> unten prüft
-   E-Mail-Format und Sicherheitsfrage nur im Browser und zeigt dann einen Success-State; sobald es
-   einen echten Endpunkt gibt, ersetzt ein fetch()-Aufruf den direkten liveEl/successEl-Wechsel im
-   submit-Handler (siehe Kommentar dort). Sicherheitsfrage-Text/-Verhalten folgt dem Muster aus
-   VeloWetzikon_Backend (CaptchaChallengeService, velomelder-gelbes-band.html), Success-Text ist
-   dessen #modal-success-view-Text, auf den Unterstützer-Kontext angepasst. #}
+   Icon inline neben Eyebrow+Heading). Fully static copy (2026-11-28) -- matches the live
+   "Werde Unterstützer:in" section at /initiative/unterstuetzen exactly, no backend fields.
+   Noch ohne Backend/API -- das <script> unten prüft E-Mail-Format und Sicherheitsfrage nur im
+   Browser und zeigt dann einen Success-State; sobald es einen echten Endpunkt gibt, ersetzt ein
+   fetch()-Aufruf den direkten liveEl/successEl-Wechsel im submit-Handler (siehe Kommentar dort).
+   Sicherheitsfrage-Text/-Verhalten folgt dem Muster aus VeloWetzikon_Backend
+   (CaptchaChallengeService, velomelder-gelbes-band.html), Success-Text ist dessen
+   #modal-success-view-Text, auf den Unterstützer-Kontext angepasst. #}
 {% extends '@Contao/content_element/_base.html.twig' %}
 
 {% block content %}
@@ -18,17 +20,11 @@
                     <div class="vw-signup__head">
                         <div class="vw-signup__badge"><i data-lucide="heart-handshake" aria-hidden="true"></i></div>
                         <div class="vw-signup__head-text">
-                            {% if section_eyebrow %}<span class="vw-eyebrow">{{ section_eyebrow }}</span>{% endif %}
-                            {% if section_heading %}<h2 class="vw-signup__heading">{{ section_heading }}</h2>{% endif %}
+                            <span class="vw-eyebrow">Werde Unterstützer:in</span>
+                            <h2 class="vw-signup__heading">Werde Teil der Bewegung</h2>
                         </div>
                     </div>
-                    {% if section_lead %}<p class="vw-signup__lead">{{ section_lead }}</p>{% endif %}
-                    {% if btn_secondary_href %}
-                        <a href="{{ btn_secondary_href }}" class="vw-signup__firma-link">
-                            <i data-lucide="building-2" aria-hidden="true"></i>
-                            {{ btn_secondary_label }}
-                        </a>
-                    {% endif %}
+                    <p class="vw-signup__lead">Mit deiner E-Mail und einer jährlichen Bestätigung per Klick bist du dabei. Garantiert kostenlos.</p>
                 </div>
 
                 <form class="vw-signup__form" data-signup-form novalidate>
@@ -55,7 +51,7 @@
                         Falsche Antwort. Bitte nochmals versuchen.
                     </div>
 
-                    <button type="submit" class="vw-btn vw-btn--primary vw-btn--block">{{ btn_primary_label }}</button>
+                    <button type="submit" class="vw-btn vw-btn--primary vw-btn--block">Unterstützer:in werden</button>
                     <p class="field-note">Nach dem Absenden musst du deine E-Mail-Adresse bestätigen.</p>
                 </form>
             </div>

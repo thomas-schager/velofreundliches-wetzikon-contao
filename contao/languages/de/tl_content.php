@@ -8,6 +8,15 @@ declare(strict_types=1);
 // legend/fieldset group titles can only be set via $GLOBALS['TL_LANG'], not inline)
 // ============================================================
 
+// ============================================================
+// Element type labels (shown in the "new content element" picker)
+// ============================================================
+
+$GLOBALS['TL_LANG']['CTE']['velo_signup'] = [
+    'Velo: Werde Unterstützer:in',
+    'Statische Anmeldesektion für Unterstützer:innen (E-Mail + Sicherheitsfrage), fixe Texte.',
+];
+
 $GLOBALS['TL_LANG']['tl_content']['highlights_legend'] = 'Highlights';
 $GLOBALS['TL_LANG']['tl_content']['explanation_legend'] = 'Textliche Beschreibung';
 $GLOBALS['TL_LANG']['tl_content']['note_legend'] = 'Note';
