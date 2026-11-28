@@ -12,6 +12,11 @@ declare(strict_types=1);
 // Element type labels (shown in the "new content element" picker)
 // ============================================================
 
+$GLOBALS['TL_LANG']['CTE']['velo_404'] = [
+    'Velo: Seite nicht gefunden (404)',
+    'Statischer Inhalt der 404-Fehlerseite, keine Felder.',
+];
+
 $GLOBALS['TL_LANG']['CTE']['velo_signup'] = [
     'Velo: Werde Unterstützer:in',
     'Statische Anmeldesektion für Unterstützer:innen (E-Mail + Sicherheitsfrage), fixe Texte.',
