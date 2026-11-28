@@ -41,7 +41,7 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_melde'] =
 
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_lead'] =
     '{type_legend},type,headline;'.
-    '{lead_legend},velo_eyebrow,velo_lead;'.
+    '{lead_legend},velo_lead;'.
     '{invisible_legend:hide},invisible,start,stop';
 
 // velo_news_mode drives whether velo_news_item (which specific article) is shown at all --
@@ -140,7 +140,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['velo_eyebrow'] = [
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['velo_lead'] = [
-    'label'     => ['Lead-Text', 'Einleitungstext unter der Überschrift'],
+    'label'     => ['Lead-Text', 'Lead-Text'],
     'inputType' => 'textarea',
     /* 'long' (not just 'clr') to match the title field it follows in every palette that uses
        it (velo_hero_title, velo_pt_title, both 'clr long') -- without it, this field fell back

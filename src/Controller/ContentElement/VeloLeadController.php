@@ -18,7 +18,6 @@ class VeloLeadController extends AbstractContentElementController
     {
         $this->addDefaultDataToTemplate($template, $model->row());
 
-        $template->set('eyebrow', $model->velo_eyebrow);
         $template->set('lead', $model->velo_lead);
 
         return $template->getResponse();

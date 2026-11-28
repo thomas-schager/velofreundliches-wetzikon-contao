@@ -17,6 +17,11 @@ $GLOBALS['TL_LANG']['CTE']['velo_404'] = [
     'Statischer Inhalt der 404-Fehlerseite, keine Felder.',
 ];
 
+$GLOBALS['TL_LANG']['CTE']['velo_lead'] = [
+    'Velo: Lead-Text',
+    'Überschrift mit Lead-Text-Absatz darunter, z.B. als Seiteneinstieg.',
+];
+
 $GLOBALS['TL_LANG']['CTE']['velo_signup'] = [
     'Velo: Werde Unterstützer:in',
     'Statische Anmeldesektion für Unterstützer:innen (E-Mail + Sicherheitsfrage), fixe Texte.',
