@@ -114,7 +114,7 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_gallery'] =
     '{invisible_legend:hide},invisible,start,stop';
 
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_feature_photo'] =
-    '{type_legend},type,headline;'.
+    '{type_legend},type;'.
     '{content_legend},velo_eyebrow,velo_fp_text;'.
     '{image_legend},velo_fp_image,velo_fp_alt;'.
     '{invisible_legend:hide},invisible,start,stop';

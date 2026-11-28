@@ -8,10 +8,13 @@
    how consecutive instances automatically form a 2-up grid via float + :nth-child(... of ...),
    with a shared tinted background so the group reads as one combined, standout section. See
    design-system/tokens.html#feature-photo in the design-tokens repo for the documented
-   pattern. #}
+   pattern. No caption heading (removed 2026-11-28) -- only ever used on internal test pages,
+   eyebrow + text cover the caption now. #}
 {% extends '@Contao/content_element/_base.html.twig' %}
 
-{% set _headline = headline.text %}
+{# Headline removed from this element (2026-11-28) -- clear any leftover value from before so
+   _base.html.twig's own auto-render (triggered purely by headline.text, independent of this
+   element's palette) doesn't resurrect a stray heading from old content rows. #}
 {% set headline = {text: '', tagName: 'h3'} %}
 
 {% block content %}
@@ -20,7 +23,6 @@
     <img class="vw-feature-photo__img" id="vw-fp-img-{{ data.id }}" src="{{ img_src }}" alt="{{ img_alt }}" loading="lazy" decoding="async">
     <figcaption>
         {% if eyebrow %}<span class="vw-eyebrow">{{ eyebrow }}</span>{% endif %}
-        {% if _headline %}<h3>{{ _headline }}</h3>{% endif %}
         {% if text %}<div class="vw-feature-photo__text">{{ text|raw }}</div>{% endif %}
     </figcaption>
 </figure>
@@ -41,10 +43,9 @@
                 </button>
             </div>
         </div>
-        {% if eyebrow or _headline or text %}
+        {% if eyebrow or text %}
             <figcaption class="vw-lightbox__caption">
                 {% if eyebrow %}<span class="vw-eyebrow">{{ eyebrow }}</span>{% endif %}
-                {% if _headline %}<h3>{{ _headline }}</h3>{% endif %}
                 {% if text %}<div class="vw-feature-photo__text">{{ text|raw }}</div>{% endif %}
             </figcaption>
         {% endif %}

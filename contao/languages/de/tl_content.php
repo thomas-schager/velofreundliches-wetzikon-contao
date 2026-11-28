@@ -17,6 +17,11 @@ $GLOBALS['TL_LANG']['CTE']['velo_404'] = [
     'Statischer Inhalt der 404-Fehlerseite, keine Felder.',
 ];
 
+$GLOBALS['TL_LANG']['CTE']['velo_feature_photo'] = [
+    'Velo: Foto mit Bildunterschrift',
+    'Einzelfoto ohne Karten-Rahmen, mit Bildunterschrift (Eyebrow + Text), klickbar für Lightbox.',
+];
+
 $GLOBALS['TL_LANG']['CTE']['velo_lead'] = [
     'Velo: Lead-Text',
     'Überschrift mit Lead-Text-Absatz darunter, z.B. als Seiteneinstieg.',
@@ -27,6 +32,7 @@ $GLOBALS['TL_LANG']['CTE']['velo_signup'] = [
     'Statische Anmeldesektion für Unterstützer:innen (E-Mail + Sicherheitsfrage), fixe Texte.',
 ];
 
+$GLOBALS['TL_LANG']['tl_content']['content_legend'] = 'Textinhalt';
 $GLOBALS['TL_LANG']['tl_content']['highlights_legend'] = 'Highlights';
 $GLOBALS['TL_LANG']['tl_content']['explanation_legend'] = 'Textliche Beschreibung';
 $GLOBALS['TL_LANG']['tl_content']['note_legend'] = 'Note';
