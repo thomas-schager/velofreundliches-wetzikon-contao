@@ -36,7 +36,7 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_hero'] =
 
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_melde'] =
     '{type_legend},type;'.
-    '{melde_legend},velo_eyebrow,headline,text,velo_btn_label,velo_melde_card;'.
+    '{melde_legend},velo_eyebrow,headline,text,velo_btn_label,velo_btn_icon,velo_melde_card,velo_melde_origin_info;'.
     '{invisible_legend:hide},invisible,start,stop';
 
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_lead'] =
@@ -237,6 +237,13 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['velo_btn_label'] = [
     'sql'       => "varchar(100) NOT NULL default 'Stelle melden'",
 ];
 
+$GLOBALS['TL_DCA']['tl_content']['fields']['velo_btn_icon'] = [
+    'label'     => ['Button-Icon', 'Name eines Lucide-Icons (z.B. "map-pin-plus"), siehe lucide.dev/icons'],
+    'inputType' => 'text',
+    'eval'      => ['maxlength' => 100, 'tl_class' => 'w50'],
+    'sql'       => "varchar(100) NOT NULL default 'map-pin-plus'",
+];
+
 /* The option VALUE is a short stable key, not the literal path -- VeloMeldeController maps it
    to the actual URL path (see MELDE_CARD_PATHS there), same indirection pattern as
    VeloParkTestController::CRITERIA_OPTIONS. Keeps the stored DB value decoupled from the path,
@@ -246,10 +253,29 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['velo_melde_card'] = [
     'label'     => ['Meldekarte', 'Auf welche Velomelder-Karte dieses Element verlinkt'],
     'inputType' => 'select',
     'options'   => [
-        'gelbes-band' => 'Feedback gelbes Band',
+        'gelbes-band' => 'Feedback gelbes Band (/velomelder-gelbes-band.html)',
     ],
     'eval'      => ['mandatory' => true, 'tl_class' => 'w50'],
     'sql'       => "varchar(64) NOT NULL default ''",
+];
+
+/* Read-only info, no DB column -- just surfaces the environment-specific VeloMelder origin
+   (see velomelder_backend_origin, config/config.yaml / .env) right in the backend edit view,
+   so an editor can see at a glance which backend (local/test/prod) this environment currently
+   points at, without needing to go check .env. Purely informational, not editable here on
+   purpose: the origin is environment config, not content, and must stay in sync with what the
+   frontend actually renders -- a second, DB-stored copy could drift from it. */
+$GLOBALS['TL_DCA']['tl_content']['fields']['velo_melde_origin_info'] = [
+    'input_field_callback' => static function (): string {
+        $origin = \Contao\System::getContainer()->get('twig')->getGlobals()['velomelder_backend_origin'] ?? '';
+
+        // 12px, not var(--space-3) -- the backend doesn't load the frontend theme's CSS tokens,
+        // so this has to be a literal value; 12px matches --space-3 on that scale.
+        return '<p class="tl_info" style="margin-top:12px;">Aktuelle Basis-URL (abhängig von Umgebung): <code>'
+            . ($origin !== '' ? \Contao\StringUtil::specialchars($origin) : '–')
+            . '</code></p>';
+    },
+    'eval' => ['tl_class' => 'clr'],
 ];
 
 // ============================================================

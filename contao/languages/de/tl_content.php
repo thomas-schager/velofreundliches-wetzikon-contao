@@ -22,6 +22,11 @@ $GLOBALS['TL_LANG']['CTE']['velo_feature_photo'] = [
     'Einzelfoto ohne Karten-Rahmen, mit Bildunterschrift (Eyebrow + Text), klickbar für Lightbox.',
 ];
 
+$GLOBALS['TL_LANG']['CTE']['velo_melde'] = [
+    'Velo: Meldekarte',
+    'Eingebettete Vorschau einer VeloMelder-Meldekarte, mit Link zur vollen Karte.',
+];
+
 $GLOBALS['TL_LANG']['CTE']['velo_hero'] = [
     'Velo: Hero auf Startseite',
     'Grosser Seiteneinstieg: H1, Lead-Text, Statistiken, Haupt-Button.',

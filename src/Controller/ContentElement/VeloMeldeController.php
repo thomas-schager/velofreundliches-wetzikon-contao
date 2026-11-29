@@ -30,6 +30,7 @@ class VeloMeldeController extends AbstractContentElementController
         $template->set('eyebrow', $model->velo_eyebrow);
         $template->set('text', $model->text);
         $template->set('btn_label', $model->velo_btn_label ?: 'Stelle melden');
+        $template->set('btn_icon', $model->velo_btn_icon ?: 'map-pin-plus');
         $template->set('melde_card_path', self::MELDE_CARD_PATHS[$model->velo_melde_card] ?? null);
 
         return $template->getResponse();
