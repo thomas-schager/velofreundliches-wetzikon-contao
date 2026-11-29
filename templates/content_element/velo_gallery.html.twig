@@ -1,7 +1,15 @@
 {# velo_gallery content element — simple photo gallery: main photo + thumbnail strip, with a
    click-to-enlarge lightbox. Same main+thumbnails pattern as VeloWetzikon_Backend's
    .detail-gallery (velomelder-gelbes-band.html), adapted to this site's own tokens --
-   see design-system/tokens.html#gallery in the design-tokens repo for the documented pattern. #}
+   see design-system/tokens.html#gallery in the design-tokens repo for the documented pattern.
+
+   Images are resized/compressed (avif/webp ahead of the original, see VeloGalleryController) at
+   two sizes: "full" (shared by the main display and the lightbox) and "thumb" (the strip).
+   Thumbnails are static per-<picture> markup below since they never change. The main display
+   and the lightbox DO change on click, driven by the <script> below -- a single swapped <img
+   src> could not offer per-format <source> candidates, so both are wrapped in their own
+   <picture> and the script rebuilds their <source> children on every swap instead of just
+   reassigning one src string (see renderInto() below). #}
 {% extends '@Contao/content_element/_base.html.twig' %}
 
 {% set _headline = headline.text %}
@@ -15,15 +23,24 @@
 
         <div class="vw-gallery__body">
             <div class="vw-gallery__main-wrap">
-                <img class="vw-gallery__main" id="vw-gallery-main-{{ data.id }}"
-                     src="{{ images[0].src }}" alt="{{ images[0].alt }}"
-                     loading="lazy" decoding="async">
+                <picture id="vw-gallery-main-{{ data.id }}">
+                    {% for source in images[0].full.sources %}
+                        <source srcset="{{ source.srcset }}"{% if source.type %} type="{{ source.type }}"{% endif %}>
+                    {% endfor %}
+                    <img class="vw-gallery__main" src="{{ images[0].full.img.src }}" alt="{{ images[0].alt }}"
+                         loading="lazy" decoding="async">
+                </picture>
             </div>
             {% if images|length > 1 %}
                 <div class="vw-gallery__thumbs" id="vw-gallery-thumbs-{{ data.id }}">
                     {% for img in images %}
                         <button type="button" class="vw-gallery__thumb{{ loop.first ? ' active' : '' }}" data-index="{{ loop.index0 }}" aria-label="Foto {{ loop.index }} anzeigen">
-                            <img src="{{ img.src }}" alt="{{ img.alt }}" loading="lazy" decoding="async">
+                            <picture>
+                                {% for source in img.thumb.sources %}
+                                    <source srcset="{{ source.srcset }}"{% if source.type %} type="{{ source.type }}"{% endif %}>
+                                {% endfor %}
+                                <img src="{{ img.thumb.img.src }}" alt="{{ img.alt }}" loading="lazy" decoding="async">
+                            </picture>
                         </button>
                     {% endfor %}
                 </div>
@@ -43,7 +60,9 @@
                 <i data-lucide="chevron-right" width="24" height="24" aria-hidden="true"></i>
             </button>
         {% endif %}
-        <img class="vw-lightbox__img" id="vw-gallery-lightbox-img-{{ data.id }}" src="" alt="">
+        <picture id="vw-gallery-lightbox-pic-{{ data.id }}">
+            <img class="vw-lightbox__img" id="vw-gallery-lightbox-img-{{ data.id }}" src="" alt="">
+        </picture>
     </dialog>
 </section>
 
@@ -51,17 +70,33 @@
 (function () {
     var images = {{ images|json_encode|raw }};
     var current = 0;
-    var mainImg = document.getElementById('vw-gallery-main-{{ data.id }}');
+    var mainPic = document.getElementById('vw-gallery-main-{{ data.id }}');
+    var mainImg = mainPic ? mainPic.querySelector('img') : null;
     var thumbsWrap = document.getElementById('vw-gallery-thumbs-{{ data.id }}');
     var lightbox = document.getElementById('vw-gallery-lightbox-{{ data.id }}');
+    var lightboxPic = document.getElementById('vw-gallery-lightbox-pic-{{ data.id }}');
     var lightboxImg = document.getElementById('vw-gallery-lightbox-img-{{ data.id }}');
-    if (!mainImg || !lightbox || !lightboxImg) { return; }
+    if (!mainPic || !mainImg || !lightbox || !lightboxPic || !lightboxImg) { return; }
+
+    /* Rebuilds a <picture>'s <source> children plus its trailing <img> from one of the "full"
+       image objects the controller passed in -- a plain img.src reassignment can't offer
+       per-format <source> candidates, so the sources have to be replaced, not just the img. */
+    function renderInto(pictureEl, imgEl, full, alt) {
+        pictureEl.querySelectorAll('source').forEach(function (el) { el.remove(); });
+        (full.sources || []).forEach(function (source) {
+            var el = document.createElement('source');
+            el.setAttribute('srcset', source.srcset);
+            if (source.type) { el.setAttribute('type', source.type); }
+            pictureEl.insertBefore(el, imgEl);
+        });
+        imgEl.src = full.img.src;
+        imgEl.alt = alt;
+    }
 
     function show(index) {
         current = (index + images.length) % images.length;
-        var img = images[current];
-        mainImg.src = img.src;
-        mainImg.alt = img.alt;
+        var entry = images[current];
+        renderInto(mainPic, mainImg, entry.full, entry.alt);
         if (thumbsWrap) {
             thumbsWrap.querySelectorAll('.vw-gallery__thumb').forEach(function (btn, i) {
                 btn.classList.toggle('active', i === current);
@@ -71,8 +106,8 @@
 
     function openLightbox(index) {
         show(index);
-        lightboxImg.src = images[current].src;
-        lightboxImg.alt = images[current].alt;
+        var entry = images[current];
+        renderInto(lightboxPic, lightboxImg, entry.full, entry.alt);
         lightbox.showModal();
     }
 
@@ -92,8 +127,8 @@
             return;
         }
         if (action.dataset.action === 'close') { lightbox.close(); }
-        if (action.dataset.action === 'prev') { current = (current - 1 + images.length) % images.length; lightboxImg.src = images[current].src; lightboxImg.alt = images[current].alt; show(current); }
-        if (action.dataset.action === 'next') { current = (current + 1) % images.length; lightboxImg.src = images[current].src; lightboxImg.alt = images[current].alt; show(current); }
+        if (action.dataset.action === 'prev') { current = (current - 1 + images.length) % images.length; renderInto(lightboxPic, lightboxImg, images[current].full, images[current].alt); show(current); }
+        if (action.dataset.action === 'next') { current = (current + 1) % images.length; renderInto(lightboxPic, lightboxImg, images[current].full, images[current].alt); show(current); }
     });
 })();
 </script>

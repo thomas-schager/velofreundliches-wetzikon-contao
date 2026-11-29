@@ -22,6 +22,11 @@ $GLOBALS['TL_LANG']['CTE']['velo_feature_photo'] = [
     'Einzelfoto ohne Karten-Rahmen, mit Bildunterschrift (Eyebrow + Text), klickbar für Lightbox.',
 ];
 
+$GLOBALS['TL_LANG']['CTE']['velo_gallery'] = [
+    'Velo: Foto-Galerie',
+    'Hauptfoto + Thumbnail-Leiste, mit Lightbox zum Vergrössern.',
+];
+
 $GLOBALS['TL_LANG']['CTE']['velo_melde'] = [
     'Velo: Meldekarte',
     'Eingebettete Vorschau einer VeloMelder-Meldekarte, mit Link zur vollen Karte.',
@@ -49,6 +54,7 @@ $GLOBALS['TL_LANG']['CTE']['velo_signup'] = [
 
 $GLOBALS['TL_LANG']['tl_content']['content_legend'] = 'Textinhalt';
 $GLOBALS['TL_LANG']['tl_content']['showcase_legend'] = 'Anzeigeoptionen';
+$GLOBALS['TL_LANG']['tl_content']['images_legend'] = 'Bilder';
 $GLOBALS['TL_LANG']['tl_content']['hero_legend'] = 'Texte';
 // Shared with velo_join's own buttons fieldset -- "Call to Action" fits there just as well.
 $GLOBALS['TL_LANG']['tl_content']['buttons_legend'] = 'Call to Action';
