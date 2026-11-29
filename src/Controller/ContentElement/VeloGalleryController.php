@@ -23,8 +23,10 @@ class VeloGalleryController extends AbstractContentElementController
     /**
      * Shared by the main display and the lightbox (both show the same image, just at different
      * CSS sizes -- see .vw-gallery__main max-height:480px and .vw-lightbox__img max-width:92vw/
-     * max-height:88vh in site.css). 1920x1440 box comfortably covers the lightbox on a large
-     * desktop monitor at retina density without serving the uploaded original outright.
+     * max-height:88vh in site.css). 2400x2400 box comfortably covers the lightbox on a large
+     * desktop monitor at retina density without serving the uploaded original outright; box mode
+     * never upscales, so this only matters for uploads above 1920px -- today's actual gallery
+     * photos (1280x720) render identically either way (see 2026-11-29 size/quality comparison).
      */
     private function fullPictureConfig(): PictureConfiguration
     {
@@ -32,8 +34,8 @@ class VeloGalleryController extends AbstractContentElementController
             ->setSize(
                 (new PictureConfigurationItem())->setResizeConfig(
                     (new ResizeConfiguration())
-                        ->setWidth(1920)
-                        ->setHeight(1440)
+                        ->setWidth(2400)
+                        ->setHeight(2400)
                         ->setMode(ResizeConfiguration::MODE_BOX)
                 )
             )

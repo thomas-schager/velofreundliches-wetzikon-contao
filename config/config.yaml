@@ -12,3 +12,20 @@
 twig:
     globals:
         velomelder_backend_origin: '%env(VELOMELDER_BACKEND_ORIGIN)%'
+
+# Site-wide image compression quality. Applies to every resized image on the site (gallery, hero,
+# news cards/showcase, native "add image" inserts in text blocks) -- Contao has no per-element or
+# per-ResizeConfiguration quality override, only this one global knob. Picked after comparing real
+# output sizes on both a small (1280x720) and a large (6000x4000) source image, 2026-11-29: avif
+# jumped from ~114KB to ~182KB (+60%) on the small photo and from ~164KB to ~406KB (+147%) on the
+# large one at this setting -- noticeably sharper without ballooning to the ~250%+ a more
+# aggressive quality tier would have cost. jpeg_quality only ever reaches old browsers/bots (every
+# current browser prefers the avif/webp <source> candidates), so it matters far less than the
+# other two. Contao hashes these values into the resized filename, so existing cached files are
+# left alone and new ones are generated automatically on next request -- no cache clear needed.
+contao:
+    image:
+        imagine_options:
+            avif_quality: 65
+            webp_quality: 82
+            jpeg_quality: 85
