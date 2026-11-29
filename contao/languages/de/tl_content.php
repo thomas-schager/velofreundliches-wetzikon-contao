@@ -22,6 +22,11 @@ $GLOBALS['TL_LANG']['CTE']['velo_feature_photo'] = [
     'Einzelfoto ohne Karten-Rahmen, mit Bildunterschrift (Eyebrow + Text), klickbar für Lightbox.',
 ];
 
+$GLOBALS['TL_LANG']['CTE']['velo_news_showcase'] = [
+    'Velo: News-Showcase',
+    'Grosse, vollständige Vorschau eines einzelnen News-Artikels.',
+];
+
 $GLOBALS['TL_LANG']['CTE']['velo_lead'] = [
     'Velo: Lead-Text',
     'Überschrift mit Lead-Text-Absatz darunter, z.B. als Seiteneinstieg.',
@@ -33,6 +38,7 @@ $GLOBALS['TL_LANG']['CTE']['velo_signup'] = [
 ];
 
 $GLOBALS['TL_LANG']['tl_content']['content_legend'] = 'Textinhalt';
+$GLOBALS['TL_LANG']['tl_content']['showcase_legend'] = 'Anzeigeoptionen';
 $GLOBALS['TL_LANG']['tl_content']['highlights_legend'] = 'Highlights';
 $GLOBALS['TL_LANG']['tl_content']['explanation_legend'] = 'Textliche Beschreibung';
 $GLOBALS['TL_LANG']['tl_content']['note_legend'] = 'Note';
