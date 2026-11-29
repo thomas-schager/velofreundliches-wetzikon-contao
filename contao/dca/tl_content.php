@@ -125,7 +125,7 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_park_test'] =
     '{explanation_legend},velo_pt_explanation;'.
     '{note_legend},velo_pt_note;'.
     '{criteria_legend},velo_pt_crit_access,velo_pt_crit_steps_entrance,velo_pt_crit_steps_carts,velo_pt_crit_trailer_space,velo_pt_crit_free_spaces,velo_pt_crit_weather;'.
-    '{map_legend},velo_pt_address,velo_pt_lat,velo_pt_lng;'.
+    '{map_legend},velo_pt_map_picker,velo_pt_address,velo_pt_lat,velo_pt_lng;'.
     '{invisible_legend:hide},invisible,start,stop';
 
 // ============================================================
@@ -586,6 +586,15 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['velo_pt_crit_weather'] = [
     'options'   => ['ja' => 'ja', 'wenige' => 'wenige', 'nein' => 'nein'],
     'eval'      => ['tl_class' => 'w50'],
     'sql'       => "varchar(16) NOT NULL default ''",
+];
+
+// Pure display -- no DB column of its own. Writes into velo_pt_lat/velo_pt_lng's own, otherwise
+// unmodified <input> elements via JS rather than being a widget for either of them itself (see
+// VeloParkTestMapWidget's docblock for why: an input_field_callback on velo_pt_lat/velo_pt_lng
+// directly would skip Contao's normal validate/save step for that field entirely).
+$GLOBALS['TL_DCA']['tl_content']['fields']['velo_pt_map_picker'] = [
+    'input_field_callback' => [\App\Dca\VeloParkTestMapWidget::class, 'render'],
+    'eval'                 => ['tl_class' => 'clr'],
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['velo_pt_address'] = [

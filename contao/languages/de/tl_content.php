@@ -17,6 +17,11 @@ $GLOBALS['TL_LANG']['CTE']['velo_404'] = [
     'Statischer Inhalt der 404-Fehlerseite, keine Felder.',
 ];
 
+$GLOBALS['TL_LANG']['CTE']['velo_park_test'] = [
+    'Velo: Parkplatztest',
+    'Testbericht zu einem Veloparkplatz: Lead, Besonderheiten, Karte, Erklärung.',
+];
+
 $GLOBALS['TL_LANG']['CTE']['velo_feature_photo'] = [
     'Velo: Foto mit Bildunterschrift',
     'Einzelfoto ohne Karten-Rahmen, mit Bildunterschrift (Eyebrow + Text), klickbar für Lightbox.',
