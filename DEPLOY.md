@@ -210,8 +210,13 @@ the refreshed content. No confirmation prompt — this only ever writes to test'
 ## 6a. Pushing local's data to production (temporary phase only)
 
 ```bash
-./deploy/push-local-to-production.sh
+./deploy/push-local-to-production.sh [--keep-users]
 ```
+
+`--keep-users` excludes `tl_user` from the overwrite — production's current rows (e.g. a test
+account whose password was already changed there) are backed up right before the push and put
+back right after it (`remote/backup-table.sh`/`remote/restore-table.sh`); every other table,
+content elements included, is still overwritten with local's data exactly as without the flag.
 
 **Only exists for the current temporary phase** (see the callout near the top of this file). It
 does the opposite of what this system normally does: overwrites **production's** database and
@@ -225,11 +230,14 @@ actual content.
 In order: checks production's `.env.local` exists and points at the expected database → asks you
 to type `production` (this is a full overwrite, not a merge) → enters maintenance mode → backs up
 production's current database (`remote/backup-db.sh`, same as every other backup in this system)
-→ drops every table in production's database and streams a fresh `mysqldump` of local straight
-into it over one SSH pipe (`remote/restore-db.sh` — the reverse of `remote/dump-db.sh`) → `rsync`s
-local's `files/div/` up into production, deleting anything production has that local doesn't →
-`contao:filesync` on production to reconcile its virtual filesystem against the newly-pushed
-`files/div/` → leaves maintenance mode.
+→ (`--keep-users` only) backs up production's current `tl_user` table on its own
+(`remote/backup-table.sh`) → drops every table in production's database and streams a fresh
+`mysqldump` of local straight into it over one SSH pipe (`remote/restore-db.sh` — the reverse of
+`remote/dump-db.sh`) → (`--keep-users` only) drops the just-imported `tl_user` and reimports the
+one backed up two steps ago (`remote/restore-table.sh`) → `rsync`s local's `files/div/` up into
+production, deleting anything production has that local doesn't → `contao:filesync` on production
+to reconcile its virtual filesystem against the newly-pushed `files/div/` → leaves maintenance
+mode.
 
 No `--no-refresh`-style opt-out — if you don't want production's data overwritten, don't run this
 script. There's also no equivalent for pushing to `test`, since there is currently no test
@@ -413,4 +421,4 @@ percent-encoded. Every value is explicitly `rawurldecode()`d before use. Decoded
 | `APP_SECRET` | Random, distinct per environment — `openssl rand -hex 32` |
 | `APP_ENV` | `prod` on both test and production |
 | `APP_DEBUG` | `0` on both test and production |
-| `MAILER_DSN` | Real SMTP account, per environment |
+| `MAILER_DSN` | Same real Hostpoint SMTP account as local and as `VeloWetzikon_Backend` (`notifications@velofreundliches-wetzikon.ch`, `asmtp.mail.hostpoint.ch:587`) — identical value on local/test/production, not provisioned separately per environment. Wired into Contao via `framework.mailer.dsn` in `config/config.yaml` (Contao Managed Edition doesn't auto-load `config/packages/*.yaml`, so this can't live in a separate `mailer.yaml` the way it does in the Backend project) — without that line Symfony silently falls back to `smtp://null` and the env var does nothing. |
