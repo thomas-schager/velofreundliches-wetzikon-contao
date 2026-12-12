@@ -11,7 +11,14 @@
 # script only pushes DATA: the database content and files/div/ (user-style content, here
 # standing in for "whatever local currently has").
 #
-# Usage: ./deploy/push-local-to-production.sh
+# --keep-users: tl_user is excluded from the overwrite -- production's current rows (e.g. a
+# test account whose password was already changed there) are backed up right before the push
+# and put back right after it, while every other table (content elements included) still gets
+# overwritten with local's data exactly as without this flag. Off by default because the normal
+# case for this script IS "make production match local, completely" -- this is an opt-in
+# exception for whichever one table you specifically don't want local's copy of.
+#
+# Usage: ./deploy/push-local-to-production.sh [--keep-users]
 set -euo pipefail
 
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,6 +27,13 @@ CONFIG_FILE="$DEPLOY_DIR/deploy.env"
 
 # shellcheck disable=SC1091
 source "$DEPLOY_DIR/lib.sh"
+
+FIRST_ARG="${1:-}"
+if [[ -n "$FIRST_ARG" && "$FIRST_ARG" != "--keep-users" ]]; then
+    echo "Usage: $0 [--keep-users]" >&2
+    exit 1
+fi
+KEEP_USERS="$FIRST_ARG"
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
     echo "Missing $CONFIG_FILE -- copy deploy.env.example to deploy.env and fill in your values." >&2
@@ -55,6 +69,9 @@ echo "==> Verifying $BASE_PATH points at the expected database"
 check_db_name "$BASE_PATH" "$DB_NAME_PRODUCTION"
 
 echo "This will PERMANENTLY OVERWRITE production's database and files/div/ with local's."
+if [[ "$KEEP_USERS" == "--keep-users" ]]; then
+    echo "--keep-users is set: tl_user is excluded -- production's current users are kept."
+fi
 echo "A backup of production's current database is taken first, but this is still destructive."
 confirm_word "production" "About to push local's database and files/div/ into PRODUCTION ($BASE_PATH)"
 
@@ -83,6 +100,12 @@ enter_maintenance "$BASE_PATH"
 echo "==> Backing up production's database before overwriting"
 BACKUP_FILE="$(backup_db "$BASE_PATH")"
 echo "    saved to $BACKUP_FILE"
+
+USER_TABLE_DUMP=""
+if [[ "$KEEP_USERS" == "--keep-users" ]]; then
+    echo "==> Backing up production's current tl_user (--keep-users) before overwriting"
+    USER_TABLE_DUMP="$("${SSH[@]}" bash -s -- "$BASE_PATH" "$REMOTE_PHP_BIN" tl_user < "$DEPLOY_DIR/remote/backup-table.sh")"
+fi
 
 # Local credentials, parsed the same way as refresh-local.sh -- see dump-db.sh for why
 # rawurldecode is needed on every component.
@@ -117,6 +140,14 @@ MYSQL_PWD="$LOCAL_DB_PASS" mysqldump --no-tablespaces --single-transaction \
     -h "$LOCAL_DB_HOST" -P "$LOCAL_DB_PORT" -u "$LOCAL_DB_USER" "$LOCAL_DB_NAME" \
     | "${SSH[@]}" "bash '$REMOTE_TMP' '$BASE_PATH' '$REMOTE_PHP_BIN'; STATUS=\$?; rm -f '$REMOTE_TMP'; exit \$STATUS"
 
+# tl_user now holds LOCAL's rows (dropped and reimported along with every other table above) --
+# put production's own back, saved just before that happened. Every other table (content
+# elements included) is left exactly as the push above just set it.
+if [[ -n "$USER_TABLE_DUMP" ]]; then
+    echo "==> Restoring production's own tl_user (--keep-users)"
+    "${SSH[@]}" bash -s -- "$BASE_PATH" "$REMOTE_PHP_BIN" tl_user "$USER_TABLE_DUMP" < "$DEPLOY_DIR/remote/restore-table.sh"
+fi
+
 # Local runs over plain HTTP and so has useSSL=0 on its root page(s) -- which just travelled here
 # verbatim as part of the dump above. Production is HTTPS-only (Hostpoint enforces HTTP -> HTTPS
 # for this domain), so left as-is this collides into a redirect loop (Contao's own
@@ -135,4 +166,8 @@ echo "==> Synchronizing production's virtual filesystem against the pushed files
 "${SSH[@]}" "cd '$BASE_PATH' && $REMOTE_PHP_BIN bin/console contao:filesync --no-interaction"
 
 echo
-echo "Production's database and files/div/ now match local."
+if [[ -n "$USER_TABLE_DUMP" ]]; then
+    echo "Production's database and files/div/ now match local, except tl_user (kept as-is)."
+else
+    echo "Production's database and files/div/ now match local."
+fi
