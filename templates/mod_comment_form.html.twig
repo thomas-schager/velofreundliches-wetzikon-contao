@@ -1,0 +1,162 @@
+{# mod_comment_form content element — project override of @Contao/mod_comment_form.html.twig.
+   Three changes from the vendor template:
+   1. Drops the "Webseite" and "Über neue Kommentare per E-Mail benachrichtigen" fields from the
+      loop entirely (not just hidden via CSS) -- Comments.php builds both widgets unconditionally
+      server-side with no hook to opt out of either, but since `fields` is rendered by iterating
+      this array ourselves, skipping their keys here means their <input>s are simply never
+      output, so nothing is ever submitted for them. Comments.php's own save logic already
+      reads both defensively (`$arrWidgets['website']->value`/`$arrWidgets['notify']->value`),
+      so an always-absent, always-falsy value is exactly as safe as an explicitly empty one --
+      no subscription ever gets created this way, so notifyCommentsSubscribers() never has this
+      commenter to email either (2026-11-30).
+   2. Scoping class (vw-comments-form) + design-system styling hooks -- see site.css.
+   3. The post-submit message no longer renders inline -- `confirm` is just a boolean trigger here
+      now, not displayed text, since its actual string content isn't reliable: Comments.php sets
+      the 'comment_added' flash itself (overwriting whatever CommentDoubleOptInListener::
+      onAddComment set) whenever the archive also requires moderation, with vendor copy
+      (MSC.com_confirm) that doesn't mention the e-mail-confirmation step at all. Instead this
+      opens the SAME #modal-comment-confirm modal (page/layout/velo.html.twig) the double opt-in
+      link itself uses, with its own fixed "submitted" panel -- one message, controlled entirely
+      by us, accurate regardless of the archive's moderation setting (2026-11-30). #}
+<!-- indexer::stop -->
+<div class="form vw-comments-form">
+    {% if requireLogin|default %}
+        <p class="info">{{ login }}</p>
+    {% else %}
+        {% if confirm|default %}
+            <noscript><p class="tl_confirm vw-callout vw-callout--success">Danke — bitte bestätigen: Wir haben dir eine E-Mail geschickt. Bitte bestätige den Kommentar mit dem Link darin — anschliessend wird er geprüft und veröffentlicht.</p></noscript>
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    var overlay = document.getElementById('modal-comment-confirm');
+                    var panel = overlay && overlay.querySelector('[data-confirm-status="submitted"]');
+                    if (overlay && panel) { panel.hidden = false; overlay.classList.add('open'); }
+                });
+            </script>
+        {% elseif allowComments|default %}
+            <form id="{{ formId }}" method="post">
+                <div class="formbody">
+                    <input type="hidden" name="FORM_SUBMIT" value="{{ formId }}">
+                    <input type="hidden" name="REQUEST_TOKEN" value="{{ contao.request_token }}">
+                    {# Each field (+ its field-note, if any) is wrapped in its own .form-section --
+                       matching VeloWetzikon_Backend's exact grouping (velomelder-gelbes-band.html:
+                       one <div class="form-section"> per field, note included) -- rather than
+                       letting the note become its own direct child of .formbody. .formbody's
+                       flex `gap` applies uniformly BETWEEN its direct children: with the note as
+                       a bare sibling of the widget divs (as in an earlier version of this
+                       template), it got a full gap on BOTH sides of it (widget → gap → note →
+                       gap → next widget) on top of its own 5px margin-top, visibly doubling the
+                       space around it instead of reading as part of the e-mail field's own group
+                       (reported against the live page, 2026-12-14). Wrapping keeps exactly one
+                       gap -- between .form-sections -- matching the spacing table in
+                       design-system/contao-implementation.html#forms. #}
+                    {% for key, field in fields %}
+                        {% if key not in ['website', 'notify'] %}
+                            <div class="form-section">
+                                {{ field.parse()|raw }}
+                                {% if key == 'name' %}
+                                    {# Same field-note pattern as VeloWetzikon_Backend's own
+                                       "Name (optional)" field (velomelder-gelbes-band.html), text
+                                       adapted from "Meldung" to "Kommentar" for this project (same
+                                       adaptation already made on the e-mail field-note below).
+                                       Making the field optional to submit is
+                                       CommentOptionalNameListener's job (src/EventListener/) --
+                                       this is just the matching copy (2026-12-21). #}
+                                    <p class="field-note">Dieser Name wird bei deinem Kommentar angezeigt. Das Feld kann leer bleiben.</p>
+                                {% elseif key == 'email' %}
+                                    {# Same text as VeloWetzikon_Backend's own e-mail field-note.
+                                       MSC.com_email itself is now just "E-Mail" (see
+                                       contao/languages/de/default.php) -- this note carries the
+                                       "not published" + double-opt-in explanation that label
+                                       used to also carry, on its own line instead of crammed
+                                       into the label. #}
+                                    <p class="field-note">Wird nie öffentlich angezeigt. Dein Kommentar wird erst nach Bestätigung durch diese Adresse geprüft und veröffentlicht.</p>
+                                {% elseif key == 'comment' %}
+                                    {# Same counter + live hint as velomelder-gelbes-band.html's own
+                                       #comment-input (id="char-counter"/"hint-comment") -- plain
+                                       siblings of the field here too, not inside .widget, so they
+                                       read as part of THIS field's own group (.char-counter's
+                                       text-align: right then puts the count at the bottom right of
+                                       the field, same as the Backend). data- attributes instead of
+                                       ids since formId (and so any id built from it) isn't
+                                       guaranteed unique if this module is ever placed twice on one
+                                       page -- scoping the script below to #{{ formId }} already
+                                       does that job. The actual 20-character minimum is enforced
+                                       server-side regardless (CommentMinLengthListener) -- this is
+                                       just the same live feedback as the Backend's own JS gives
+                                       before that round-trip ever happens (2026-12-19). #}
+                                    <div class="char-counter" data-char-counter>0 / 20 Zeichen</div>
+                                    <div class="validation-hint" data-comment-hint>Bitte mind. 20 Zeichen eingeben.</div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                    <div class="widget widget-submit">
+                        <button type="submit" class="submit vw-btn vw-btn--primary">{{ submit }}</button>
+                    </div>
+                </div>
+            </form>
+            {# "Name (optional)" needs the same de-emphasized, non-uppercase ".field-optional"
+               styling velomelder-gelbes-band.html's own label gives it (already defined in
+               colors_and_type.css, unused by any native widget until now) -- but MSC.com_name
+               (contao/languages/de/default.php) can only be plain text, not an embedded
+               <span class="field-optional">: this label renders through Contao's Twig template
+               for this widget type (form_text.html.twig), whose insert_tag_raw filter only
+               preserves an ALREADY-safe value's safety -- a plain string stays subject to Twig's
+               autoescape regardless, so a span written into the language string shows up as
+               literal escaped text instead of rendering (confirmed live, 2026-12-21). Patching
+               the rendered label's own text afterwards, the same way the char-counter below is
+               itself a progressive-enhancement script, is the only way left to match the
+               Backend's exact look without a project-wide override of a vendor template every
+               other Contao form on the site also uses. #}
+            <script>
+                (function () {
+                    var form = document.getElementById('{{ formId }}');
+                    var nameInput = form && form.querySelector('input[name="name"]');
+                    var nameLabel = nameInput && document.querySelector('label[for="' + nameInput.id + '"]');
+
+                    if (nameLabel) {
+                        nameLabel.innerHTML = nameLabel.innerHTML.replace('(optional)', '<span class="field-optional">(optional)</span>');
+                    }
+                })();
+            </script>
+            {# Mirrors velomelder-gelbes-band.html's own comment-input listeners (applyCommentState
+               + the 'input'/'blur' handlers right below it) -- counter updates on every keystroke,
+               but the invalid border + hint only appear once the field has been left at least once
+               (matches "commentTouched"), so a visitor isn't shown a red border before they've
+               even started typing. #}
+            <script>
+                (function () {
+                    var form = document.getElementById('{{ formId }}');
+                    var textarea = form && form.querySelector('textarea[name="comment"]');
+                    var counter = form && form.querySelector('[data-char-counter]');
+                    var hint = form && form.querySelector('[data-comment-hint]');
+
+                    if (!textarea || !counter || !hint) { return; }
+
+                    var MIN_LENGTH = 20;
+                    var touched = false;
+
+                    function apply(len) {
+                        counter.textContent = len + ' / ' + MIN_LENGTH + ' Zeichen';
+                        counter.classList.toggle('ok', len >= MIN_LENGTH);
+
+                        if (touched) {
+                            textarea.classList.toggle('field-valid', len >= MIN_LENGTH);
+                            textarea.classList.toggle('field-invalid', len < MIN_LENGTH);
+                            hint.classList.toggle('visible', len < MIN_LENGTH);
+                        }
+                    }
+
+                    textarea.addEventListener('input', function () {
+                        apply(this.value.trim().length);
+                    });
+                    textarea.addEventListener('blur', function () {
+                        touched = true;
+                        apply(this.value.trim().length);
+                    });
+                })();
+            </script>
+        {% endif %}
+    {% endif %}
+</div>
+<!-- indexer::continue -->

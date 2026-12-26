@@ -1,0 +1,22 @@
+{#- Named "_text.twig", not ".txt.twig" -- see comment_confirmation_text.twig's own header
+    comment for why (same ContaoFilesystemLoader identifier-collision reasoning applies here). -#}
+{% if name %}Hallo {{ name }}
+
+{% endif %}Gute Nachrichten: Dein Kommentar{% if articleTitle %} zu «{{ articleTitle }}»{% endif %} wurde von unserem Team geprüft und veröffentlicht -- er ist jetzt für alle sichtbar.
+
+Kommentar ansehen:
+{{ articleUrl }}
+
+Danke, dass du dich an der Diskussion beteiligst.
+
+
+Dein Team von
+Velofreundliches Wetzikon
+
+
+
+--
+Velofreundliches Wetzikon
+Private Initiative
+Thom Hoffmann, Messikommerstrasse 37, 8620 Wetzikon
+Impressum: {{ impressumUrl }}

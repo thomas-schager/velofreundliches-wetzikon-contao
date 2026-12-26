@@ -1942,8 +1942,16 @@
 
 /* Clearfix so whatever follows a run of floated feature-photos starts below them rather than
    wrapping beside them -- standard, safe pattern, doesn't change .mod_article's own layout
-   mode (stays display:block). */
-.mod_article::after { content: ""; display: table; clear: both; }
+   mode (stays display:block). Needs the exact same rule on .layout_full too -- the news
+   reader's deeper .mod_article > .mod_newsreader > .layout_full nesting means feature-photos
+   there float inside .layout_full, not directly inside .mod_article, so .mod_article's own
+   clearfix never contains them: .layout_full's box collapsed to zero height around its floated
+   children, and .ce_comments (a sibling of .layout_full, not of the photos themselves -- see
+   mod_newsreader.html.twig) rendered overlapping ~250px into the still-visible float instead of
+   below it (found via a feature-photo pair directly preceding the comments section, 2026-11-30;
+   same recurring .layout_full-vs-.mod_article gap this project has hit before for heading
+   margins and content spacing). */
+.mod_article::after, .layout_full::after { content: ""; display: table; clear: both; }
 
 /* ============================================================
    NATIVE TEXT ELEMENT -- image + rich text (content-text). Contao core ships the
@@ -2090,3 +2098,191 @@
 .vw-404__lead { margin: 0 auto var(--space-7); max-width: 480px; }
 
 .vw-404__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+
+/* ============================================================
+   COMMENTS (native Contao comments-bundle: ce_comments / com_default / mod_comment_form)
+   Appended by ModuleNewsReader's own mod_newsreader.html.twig (untouched) right after a news
+   article's content -- .ce_comments is that wrapper, not one of our own content elements, so no
+   content-velo-* hook exists for it; styled directly by its own vendor-given class. Its own <h3>
+   ("Kommentare"/"Einen Kommentar schreiben") already gets the sitewide h2/h3 rhythm for free (see
+   colors_and_type.css's :where(.mod_article) h3) -- only the section's own spacing/separator and
+   the comment cards/form below need project styling. The two Contao-rendered forms this reuses
+   (.widget-text/.widget-textarea inputs) already inherit the sitewide input/textarea base reset
+   (colors_and_type.css's "FORM INPUTS" block) -- no separate text styling needed here, same as
+   any other native Contao form on a light background.
+   ============================================================ */
+.ce_comments {
+  margin-top: var(--space-8);
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--color-border);
+}
+/* hlc (the heading tag mod_newsreader.html.twig uses for "Kommentare"/"Einen Kommentar
+   schreiben") is the news reader module's own headline level + 1 -- h3 here, confirmed via the
+   module's hl setting (no per-instance override exists on tl_module.hl in this install, so this
+   is reliably h3 everywhere the module is used, not a one-off). */
+.ce_comments h3 { margin-top: 0; }
+/* Was "h3 + h3" (adjacent-sibling), which only ever matches when the two headings sit directly
+   next to each other -- true only when there are zero comments yet. With any comments at all,
+   mod_newsreader.html.twig's own markup puts each comment (com_default.html.twig, .vw-comment)
+   as its own sibling between the two headings ({{ comments|join|raw }}, not wrapped in a
+   container), so the second heading's previous sibling is the last .vw-comment, not the first
+   h3 -- "h3 + h3" never matched then, leaving it at the base rule's margin-top:0 and sticking
+   to the comment above it. :last-of-type alone always selects this table's second (and only ever
+   second) <h3> regardless of what precedes it, comments or none (2026-12-13) -- scoped below to
+   ONLY fire when a .vw-comment actually precedes it (2026-12-19 fix, see next rule's own note).
+   `.vw-comment ~ h3` (forward sibling combinator) is the only way to express "a .vw-comment
+   appeared somewhere earlier among these siblings" -- CSS has no backward-looking combinator, so
+   this can't be written as a condition on the h3 itself the way :first-of-type's own
+   :has(~ .vw-comment) check is. */
+.vw-comment ~ h3:last-of-type { margin-top: var(--space-8); }
+/* Hide "Kommentare" (the first heading) when there are no comments yet -- only the "Einen
+   Kommentar schreiben" write-form should show in that case, not an empty heading announcing a
+   list of zero. :has(~ .vw-comment) checks this h3's general siblings (not descendants) for any
+   .vw-comment (com_default.html.twig, see above) -- CSS-only, no template change needed, since
+   mod_newsreader.html.twig (vendor, untouched) always renders this heading unconditionally
+   whenever comments are enabled at all, comments present or not (2026-12-19). */
+.ce_comments h3:first-of-type:not(:has(~ .vw-comment)) { display: none; }
+
+/* ---- Comment list (com_default.html.twig) ---- */
+.vw-comment + .vw-comment { margin-top: var(--space-5); }
+.vw-comment {
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+.vw-comment__meta {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.vw-comment__name { font: 600 var(--text-sm) var(--font-display); color: var(--color-text); }
+.vw-comment__name a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border-strong); }
+.vw-comment__date { font-size: var(--text-xs); color: var(--color-text-muted); }
+.vw-comment__text { font-size: var(--text-base); color: var(--color-text); }
+.vw-comment__text p { margin: 0 0 var(--space-2); }
+.vw-comment__text p:last-child { margin-bottom: 0; }
+.vw-comment__reply {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--color-primary);
+}
+
+/* ---- Submission form (mod_comment_form.html.twig) ----
+   Gap between fields (.formbody) and gap before the submit button (.widget-submit) both match
+   VeloWetzikon_Backend's own form rhythm exactly: --space-5 (24px) for .form-section's own
+   margin-top between fields AND for .modal-actions' margin-top before its button row -- the
+   same single value for both, not the two different, tighter ones here before (--space-4/
+   --space-2, 2026-12-14). See design-system/contao-implementation.html #forms for the
+   documented scale. */
+.vw-comments-form { margin-top: var(--space-7); }
+.vw-comments-form .formbody { display: flex; flex-direction: column; gap: var(--space-5); max-width: 520px; }
+/* colors_and_type.css's generic .form-section has its own margin-top: 20px (an older, pre-token
+   hardcoded value, unrelated to this fix) -- left at 0 here so .formbody's flex `gap` above is
+   the ONLY source of spacing between field groups. Without this, each .form-section's own
+   margin-top would stack on top of that gap (24px + 20px = 44px between fields, visibly uneven
+   and not matching the documented --space-5 rhythm). */
+.vw-comments-form .form-section { margin-top: 0; }
+/* Same look as .field-label (colors_and_type.css) -- not that class itself, since Contao's
+   native widget markup renders its own plain <label> with no hook to add a class to it, so this
+   has to be a bare-element selector instead. Was bold/sentence-case/--color-text (dark) before,
+   which read as a different, heavier style than every other field label on the site and in
+   VeloWetzikon_Backend's own forms (uppercase/--text-xs/muted) -- brought in line with that
+   (2026-12-13). */
+.vw-comments-form label {
+  display: block;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--color-label-muted);
+  margin-bottom: var(--space-2);
+}
+/* Error message position + style -- form_text.html5/form_textarea.html5 (Contao's own widget
+   templates, not overridden here) hard-code the error <p class="error"> BEFORE the <input>/
+   <textarea> inside form_row's shared wrapper, with no hook to reorder it or give it its own
+   class, and no CSS anywhere gave it a size/color of its own -- so it rendered as a plain,
+   full-size, default-colored paragraph sitting above the field (VeloWetzikon_Backend's own
+   .validation-hint is the opposite on both counts: small/red/margin-top, and placed right after
+   the field). Fixed with flexbox order instead of a template override: .widget becomes the flex
+   column (same technique already used for .widget-captcha below), and p.error is pushed past the
+   input/textarea's implicit order while everything else keeps the original DOM order. Sizing
+   matches .error-text/.validation-hint (colors_and_type.css) exactly rather than inventing a
+   second error style (reported against the live page, 2026-12-19; see
+   design-system/contao-implementation.html#forms). align-items: flex-start overrides flex's
+   default `stretch`: .widget-submit carries the same .widget class and its <button> was the only
+   child, so without this the button stretched to the full 520px .formbody width instead of
+   sizing to its own content (regression from this same fix, caught live right after, 2026-12-19).
+   Inputs/textareas stay full-width regardless -- that's their own explicit `width: 100%`
+   (colors_and_type.css), not flex stretch. */
+.vw-comments-form .widget { display: flex; flex-direction: column; align-items: flex-start; margin: 0; }
+.vw-comments-form .widget > input,
+.vw-comments-form .widget > textarea { order: 1; }
+.vw-comments-form .widget > p.help { order: 2; }
+.vw-comments-form .widget > p.error {
+  order: 3;
+  font: 400 12px var(--font-body);
+  /* --color-field-invalid, not --color-danger -- same token as .field-invalid/.validation-hint
+     (colors_and_type.css), so the server-rendered error and the live client-side hint read as
+     the same red instead of two different ones (2026-12-19). */
+  color: var(--color-field-invalid);
+  margin: var(--space-1) 0 0;
+}
+/* Captcha: Contao renders a plain text input plus a sibling "Was ist X + Y?" <span> -- grouped
+   into one row (same idea as velo_signup's own Sicherheitsfrage layout, different markup since
+   this one comes from Contao's own widget, not hand-rolled). */
+.vw-comments-form .widget-captcha { display: flex; flex-direction: column; }
+.vw-comments-form .widget-captcha input { max-width: 120px; }
+/* Contao's own captcha script (/_contao/captcha/{_locale}, loaded via the <script> this widget
+   renders) sets style="display:none" on .widget-captcha itself once JS runs: with JS, the
+   question/answer round-trip happens invisibly in the background after a timed delay (an
+   anti-bot check -- a real browser waits it out silently, a bot submitting instantly or without
+   JS falls back to the always-visible "Was ist X + Y?" question this is otherwise). That inline
+   style only ever appears via this script -- never present in the server-rendered markup, so
+   its mere presence means "JS hid this one." Confirmed live with a headless-browser check
+   (2026-12-19): hiding only the widget (not also its .form-section wrapper) left the WRAPPER
+   behind as an empty flex item -- .formbody's own `gap` still reserves a full --space-5 slot on
+   BOTH sides of it even at zero height, so the e-mail and comment fields ended up 48px
+   (exactly double --space-5, 2x24px) apart instead of the intended single --space-5, with
+   nothing visible in between to explain it. Hiding the wrapper too removes that slot entirely. */
+.vw-comments-form .form-section:has(> .widget-captcha[style]) { display: none; }
+.vw-comments-form .captcha_text { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
+/* No margin-top here on purpose -- .formbody is itself the flex container with gap: var(--space-5)
+   (above), and .widget-submit is one of its direct children same as every .form-section, so the
+   gap already applies between it and whichever field precedes it. An explicit margin-top here
+   (left over from before .formbody had its own `gap`) stacked on top of that gap instead of
+   replacing it -- 24px + 24px = 48px between the last field and the button, double every other
+   transition in the form (confirmed live via a headless-browser bounding-box check, 2026-12-19). */
+.vw-comments-form .widget-submit { margin-top: 0; }
+.vw-comments-form .tl_confirm { max-width: 520px; }
+
+/* ---- Confirmation modal (double opt-in link, #modal-comment-confirm in page/layout/velo.html.twig)
+   Same .modal-overlay/.modal/.modal-close shell as #modal-melde -- see that one for the base
+   component -- but single-column and narrower at every width (overrides the 900px row/820px
+   rule below) since there's no modal-right-style secondary panel here, just one centered status
+   message, closer to VeloWetzikon_Backend's reports/confirm.html.twig card than to the
+   "Stelle melden" form modal. All four outcomes (CommentDoubleOptInListener::onKernelRequest's
+   ?commentConfirm= redirect flag) are rendered server-side up front and toggled with [hidden] by
+   a small inline script -- avoids re-running lucide.createIcons() for one dynamically-swapped
+   icon (2026-11-30). */
+.vw-confirm-modal { text-align: center; }
+@media (min-width: 900px) {
+  .vw-confirm-modal { width: 480px; max-width: 94vw; flex-direction: column; }
+}
+.vw-confirm-modal .modal-left { align-items: center; padding: var(--space-7) var(--space-6) var(--space-6); }
+/* Gaps between icon/title/text below match VeloWetzikon_Backend's reports/confirm.html.twig
+   card exactly (its .card svg/h1/p margins), not this component's own shared .modal-title
+   default (4px) -- that's the whole point of this request, so these three values are pinned to
+   the backend project's px values via our equivalent tokens, not guessed. */
+.vw-confirm-modal .modal-title { padding-right: 0; margin-bottom: var(--space-3); }
+.vw-confirm-modal__check-icon { display: block; margin: 0 auto var(--space-4); }
+.vw-confirm-modal__icon {
+  width: 56px; height: 56px; border-radius: var(--radius-full); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto var(--space-4);
+}
+.vw-confirm-modal__icon i { width: 28px; height: 28px; }
+.vw-confirm-modal__icon--neutral { background: var(--color-surface-2); color: var(--color-text-muted); }
+.vw-confirm-modal__icon--danger  { background: var(--danger-tint); color: var(--color-danger); }
+.vw-confirm-modal__text { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.55; margin: 0 0 var(--space-5); max-width: 360px; }

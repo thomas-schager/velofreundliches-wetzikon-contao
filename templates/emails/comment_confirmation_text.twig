@@ -1,0 +1,27 @@
+{#- Named "_text.twig", not ".txt.twig" like the backend project's own report_confirmation.txt.twig
+    -- Contao's ContaoFilesystemLoader scans every *.twig file under templates/ and requires all
+    files sharing one base identifier (name stripped of its trailing .xxx.twig segment) to agree
+    on "type" for its own override-hierarchy bookkeeping; "name.html.twig" + "name.txt.twig" both
+    strip down to identifier "name" but disagree on type, which throws an OutOfBoundsException at
+    the next request after both files exist. Embedding "_text" in the base name itself (rather
+    than as the stripped segment) sidesteps the collision entirely (2026-11-30). -#}
+{% if name %}Hallo {{ name }}
+
+{% endif %}Danke für deinen Kommentar{% if articleTitle %} zum Artikel «{{ articleTitle }}»{% endif %}.
+
+Damit wir sicher sein können, dass er wirklich von dir stammt, bestätige das bitte über den Link unten -- anschliessend wird er geprüft und veröffentlicht:
+{{ confirmUrl }}
+
+Der Link ist {{ ttlHours }} Stunden gültig. Falls du diesen Kommentar nicht abgeschickt hast, kannst du diese E-Mail einfach ignorieren -- ohne Bestätigung wird nichts veröffentlicht.
+
+
+Dein Team von
+Velofreundliches Wetzikon
+
+
+
+--
+Velofreundliches Wetzikon
+Private Initiative
+Thom Hoffmann, Messikommerstrasse 37, 8620 Wetzikon
+Impressum: {{ impressumUrl }}

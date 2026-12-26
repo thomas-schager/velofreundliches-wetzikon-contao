@@ -1,7 +1,16 @@
 # Contao Managed Edition only auto-loads a single config/config.yaml (or config/config_<env>.yaml)
 # -- not config/packages/*.yaml like a plain Symfony Flex project -- see
 # ContaoKernel::registerContainerConfiguration()/getConfigFile() in vendor/contao/manager-bundle.
-#
+# This is also why framework.mailer.dsn has to live here instead of a dedicated mailer.yaml the
+# way VeloWetzikon_Backend has one: without this block, Symfony's own default
+# (FrameworkExtension::registerMailerConfiguration()) is "smtp://null" regardless of MAILER_DSN --
+# the env var only does anything once something explicitly reads it into this config key. Same
+# MAILER_DSN value (same Hostpoint account) as the Backend project in every environment -- see
+# DEPLOY.md §12.
+framework:
+    mailer:
+        dsn: '%env(MAILER_DSN)%'
+
 # Exposes environment-specific values to Twig templates as globals, so templates can read e.g.
 # {{ velomelder_backend_origin }} without needing a dedicated controller just to pass one string.
 # Holds the full origin (scheme + host, e.g. "https://test-backend.velofreundliches-wetzikon.ch"

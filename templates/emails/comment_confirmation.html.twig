@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+{#
+  Comment double opt-in confirmation e-mail. Sent from
+  App\EventListener\CommentDoubleOptInListener::onAddComment() via a Symfony TemplatedEmail
+  (htmlTemplate + textTemplate, see comment_confirmation_text.twig -- not ".txt.twig": see that
+  file's own header comment for why). Built on the canonical
+  bulletproof-table structure documented in VeloWetzikon_Design_Tokens/design-system/email.html /
+  email-template.html -- trimmed the same way VeloWetzikon_Backend's own
+  report_confirmation.html.twig trims it: logo, paragraphs, one primary button, footer -- no
+  secondary button/lists/content image, since none of those fit a confirmation e-mail honestly.
+  Keep both in sync if the canonical template's structure changes; don't let this drift into its
+  own one-off pattern.
+
+  Logo URL: absolute_url(asset(...)), not a config parameter -- this runs inside the front-end
+  request that just POSTed the comment (CommentDoubleOptInListener::onAddComment fires from the
+  'addComment' hook, itself inside Comments::renderCommentForm()'s own request handling), so the
+  current request's scheme+host (local/test/production) is already correct via Symfony's request
+  context -- exactly the same reasoning as confirmUrl below (built via ContentUrlGenerator's own
+  ABSOLUTE_URL in CommentSourceUrlResolver). No new environment-specific setting needed.
+#}
+<html lang="de" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Velofreundliches Wetzikon</title>
+<!--[if mso]>
+<noscript>
+<xml>
+<o:OfficeDocumentSettings>
+<o:PixelsPerInch>96</o:PixelsPerInch>
+</o:OfficeDocumentSettings>
+</xml>
+</noscript>
+<style>
+  table { border-collapse: collapse; }
+  td, a, body { font-family: Roboto, Helvetica, Arial, sans-serif !important; }
+</style>
+<![endif]-->
+<style>
+  body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+  table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+  img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+  body { margin: 0; padding: 0; width: 100% !important; background: #fafaf8; }
+  a { color: #dc3406; }
+  @media screen and (max-width: 600px) {
+    .email-container { width: 100% !important; }
+    .email-padded { padding-left: 20px !important; padding-right: 20px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#fafaf8;">
+
+{#- UTM-tagged links back to the public site (logo, Impressum) -- utm_content is the only part
+    that varies per link, so the shared source/medium/campaign live in one place. Not used in
+    comment_confirmation.txt.twig, same reasoning as the backend project's own e-mails: the
+    plain-text part shows the raw URL in full, where a query-string-laden link reads as clutter
+    and can look suspicious, unlike an invisible href in HTML. -#}
+{%- set utmCampaign = 'kommentar_bestaetigung' -%}
+{%- set siteUtmBase = 'utm_source=kommentare&utm_medium=email&utm_campaign=' ~ utmCampaign -%}
+
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#fafaf8;">
+  Bitte bestätige deinen Kommentar, damit er veröffentlicht werden kann.
+</div>
+
+<center style="width:100%;background:#fafaf8;">
+<!--[if mso]>
+<table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td>
+<![endif]-->
+<table role="presentation" class="email-container" align="center" width="600" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;max-width:600px;width:100%;">
+
+  <tr>
+    <!-- Left/right 41px, not 40px -- matches the card's own content inset exactly: 1px border +
+         40px padding on the card below, so the logo and the body text line up on the same left
+         edge instead of sitting 9px apart. -->
+    <td class="email-padded" style="padding:32px 41px 24px;" align="left">
+      <a href="{{ siteUrl }}?{{ siteUtmBase }}&amp;utm_content=logo" target="_blank">
+        <img src="{{ absolute_url(asset('files/themes/velo/img/email/logo.png')) }}" width="168" height="29" alt="Velofreundliches Wetzikon" style="display:block;border:0;outline:none;text-decoration:none;max-width:168px;" />
+      </a>
+    </td>
+  </tr>
+
+  <tr>
+    <td style="background:#ffffff;border:1px solid #e8e6e0;border-radius:8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td class="email-padded" style="padding:40px 40px 32px;">
+
+            {% if name %}
+            <p style="margin:0 0 16px;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#000000;">
+              Hallo {{ name }}
+            </p>
+            {% endif %}
+            <p style="margin:0 0 16px;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#000000;">
+              Danke für deinen Kommentar{% if articleTitle %} zum Artikel «{{ articleTitle }}»{% endif %}.
+            </p>
+            <p style="margin:0 0 24px;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#000000;">
+              Damit wir sicher sein können, dass er wirklich von dir stammt, bestätige das bitte über den Button unten &ndash; anschliessend wird er geprüft und veröffentlicht.
+            </p>
+
+            <!-- Primary button -- bulletproof VML+HTML pattern, see email.html#buttons for the
+                 arcsize math (4px radius at 44px height -> 18%). -->
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+              <tr>
+                <td>
+                  <!--[if mso]>
+                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ confirmUrl }}" style="height:44px;v-text-anchor:middle;width:220px;" arcsize="18%" stroke="f" fillcolor="#dc3406">
+                  <w:anchorlock/>
+                  <center style="color:#ffffff;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:500;letter-spacing:0.01em;">Kommentar bestätigen</center>
+                  </v:roundrect>
+                  <![endif]-->
+                  <!--[if !mso]><!-->
+                  <a href="{{ confirmUrl }}" target="_blank" style="background-color:#dc3406;border-radius:4px;color:#ffffff;display:inline-block;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:500;letter-spacing:0.01em;line-height:44px;text-align:center;text-decoration:none;width:220px;-webkit-text-size-adjust:none;mso-hide:all;">Kommentar bestätigen</a>
+                  <!--<![endif]-->
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0 0 24px;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#5e5e5a;">
+              Der Link ist {{ ttlHours }} Stunden gültig. Falls du diesen Kommentar nicht abgeschickt hast, kannst du diese E-Mail einfach ignorieren &ndash; ohne Bestätigung wird nichts veröffentlicht.
+            </p>
+
+            <p style="margin:0;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#000000;">
+              Dein Team von<br>Velofreundliches Wetzikon
+            </p>
+
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <tr>
+    <td class="email-padded" style="padding:24px 32px 40px;text-align:center;font-family:Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a8a86;">
+      Velofreundliches Wetzikon &mdash; private Initiative<br>
+      Thom Hoffmann &middot; Messikommerstrasse 37 &middot; 8620 Wetzikon<br>
+      <a href="{{ impressumUrl }}?{{ siteUtmBase }}&amp;utm_content=impressum" style="color:#8a8a86;text-decoration:underline;">Impressum</a>
+    </td>
+  </tr>
+
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</center>
+</body>
+</html>

@@ -60,6 +60,64 @@
         </div>
     </div>
 
+    {# Comment double opt-in confirmation modal -- shown after clicking the confirmation link in
+       the e-mail (see App\EventListener\CommentDoubleOptInListener::onKernelRequest()), which
+       redirects back to the article with a ?commentConfirm=<status> flag instead of rendering a
+       standalone page the way VeloWetzikon_Backend's reports/confirm.html.twig does -- this site
+       keeps the visitor on the article (same "single page + modal" pattern as the map/"Stelle
+       melden" modal above) rather than navigating them away to a dedicated confirmation page.
+       All four outcomes are rendered up front and toggled via [hidden] by the script below. #}
+    <div class="modal-overlay" id="modal-comment-confirm" role="dialog" aria-modal="true" aria-label="Kommentar-Bestätigung"
+         onclick="if(event.target===this)this.classList.remove('open')">
+        <div class="modal vw-confirm-modal">
+            <div class="modal-left">
+                <button class="modal-close" type="button" aria-label="Modal schliessen"
+                        onclick="document.getElementById('modal-comment-confirm').classList.remove('open')">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                        <line x1="1" y1="1" x2="13" y2="13" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                        <line x1="13" y1="1" x2="1" y2="13" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                    </svg>
+                </button>
+
+                <div data-confirm-status="submitted" hidden>
+                    <div class="vw-confirm-modal__icon vw-confirm-modal__icon--neutral"><i data-lucide="mail" aria-hidden="true"></i></div>
+                    <h2 class="modal-title">Danke — bitte bestätigen</h2>
+                    <p class="vw-confirm-modal__text">Wir haben dir eine E-Mail geschickt. Bitte bestätige den Kommentar mit dem Link darin — anschliessend wird er geprüft und veröffentlicht.</p>
+                </div>
+
+                <div data-confirm-status="confirmed" hidden>
+                    <svg class="vw-confirm-modal__check-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-success-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M8 12l2.5 2.5L16 9"/>
+                    </svg>
+                    <h2 class="modal-title">Bestätigt — danke!</h2>
+                    <p class="vw-confirm-modal__text">Deine E-Mail-Adresse ist bestätigt. Dein Kommentar ist jetzt sichtbar.</p>
+                </div>
+
+                <div data-confirm-status="moderation" hidden>
+                    <svg class="vw-confirm-modal__check-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-success-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M8 12l2.5 2.5L16 9"/>
+                    </svg>
+                    <h2 class="modal-title">Bestätigt — danke!</h2>
+                    <p class="vw-confirm-modal__text">Dein Kommentar wird nun von unserem Team geprüft. Sobald er freigegeben ist, erscheint er im Beitrag.</p>
+                </div>
+
+                <div data-confirm-status="expired" hidden>
+                    <div class="vw-confirm-modal__icon vw-confirm-modal__icon--neutral"><i data-lucide="clock" aria-hidden="true"></i></div>
+                    <h2 class="modal-title">Link abgelaufen</h2>
+                    <p class="vw-confirm-modal__text">Dieser Bestätigungslink ist nicht mehr gültig. Bitte schreibe deinen Kommentar erneut, um einen neuen Link zu erhalten.</p>
+                </div>
+
+                <div data-confirm-status="invalid" hidden>
+                    <div class="vw-confirm-modal__icon vw-confirm-modal__icon--danger"><i data-lucide="alert-circle" aria-hidden="true"></i></div>
+                    <h2 class="modal-title">Link ungültig</h2>
+                    <p class="vw-confirm-modal__text">Dieser Bestätigungslink ist unbekannt. Prüfe, ob du den richtigen Link aus deiner E-Mail geöffnet hast.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {# Global "Großansicht" lightbox -- intercepts Contao's own native data-lightbox links
        (the "Großansicht/Neues Fenster" option on any native image: text/image/accordion
        content elements) and shows them in this one shared modal instead of navigating to the
@@ -93,6 +151,34 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+
+            // Comment double opt-in confirmation modal: reveal whichever pre-rendered panel
+            // matches ?commentConfirm=<status> (set by CommentDoubleOptInListener's redirect),
+            // then strip the param so a reload/back-navigation doesn't reopen it. Checked against
+            // a fixed list rather than trusting the query value directly, since it ends up in a
+            // querySelector-style attribute lookup.
+            (function () {
+                var overlay = document.getElementById('modal-comment-confirm');
+                if (!overlay) { return; }
+
+                var params = new URLSearchParams(window.location.search);
+                var status = params.get('commentConfirm');
+                var known = ['confirmed', 'moderation', 'expired', 'invalid'];
+                if (!status || known.indexOf(status) === -1) { return; }
+
+                var panel = overlay.querySelector('[data-confirm-status="' + status + '"]');
+                if (!panel) { return; }
+
+                panel.hidden = false;
+                overlay.classList.add('open');
+
+                params.delete('commentConfirm');
+                var qs = params.toString();
+                window.history.replaceState({}, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+            })();
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { document.getElementById('modal-comment-confirm').classList.remove('open'); }
+            });
 
             // News cards/showcase: the headline is the only native <a href> to an article
             // (meaningful anchor text for crawlers); the image and "Weiterlesen" are <button>s

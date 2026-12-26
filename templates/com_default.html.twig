@@ -1,0 +1,26 @@
+{# com_default content element — project override of @Contao/com_default.html.twig, styled per
+   the design system (see site.css's "COMMENTS" section) -- otherwise structurally identical to
+   the vendor template (same variables, same optional reply block). #}
+<div class="vw-comment" id="{{ id }}">
+    <p class="vw-comment__meta">
+        {# name can now be empty (CommentOptionalNameListener) -- "Anonym" matches
+           VeloWetzikon_Backend's own fallback for an unnamed report exactly (e.g.
+           meldungen.html.twig/dashboard.html.twig: `r.anonymous ? 'Anonym' : r.name`), rather
+           than rendering a blank span before the date (2026-12-21). #}
+        <span class="vw-comment__name">{% if website %}<a href="{{ website }}" target="_blank" rel="nofollow noreferrer noopener">{{ name|default('Anonym') }}</a>{% else %}{{ name|default('Anonym') }}{% endif %}</span>
+        <time datetime="{{ datetime }}" class="vw-comment__date">{{ date }}</time>
+    </p>
+
+    <div class="vw-comment__text">
+        {{ comment|sanitize_html }}
+    </div>
+
+    {% if addReply %}
+        <div class="vw-comment__reply">
+            <p class="vw-comment__meta"><span class="vw-comment__name">{{ rby }} {{ author.name }}</span></p>
+            <div class="vw-comment__text">
+                {{ reply|sanitize_html('contao')|csp_inline_styles|insert_tag_raw }}
+            </div>
+        </div>
+    {% endif %}
+</div>
