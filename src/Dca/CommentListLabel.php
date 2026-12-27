@@ -139,6 +139,11 @@ class CommentListLabel
     {
         $emailConfirmed = (bool) $row['email_confirmed'];
         $published = (bool) $row['published'];
+        // Vendor's own field (tl_comments.addReply, comments-bundle's native "reply to this
+        // comment" feature -- see the {author,reply} fields right next to it in the vendor DCA,
+        // and com_default.html.twig's own `{% if addReply %}` block on the public side). Not
+        // something this project added; just not surfaced anywhere in THIS list view before now.
+        $hasReply = (bool) ($row['addReply'] ?? false);
 
         $email = $this->pill(
             $emailConfirmed ? '✓ E-Mail bestätigt' : '✕ E-Mail nicht bestätigt',
@@ -157,7 +162,13 @@ class CommentListLabel
             $pubAttrs,
         );
 
-        return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;">'.$email.$pub.'</div>';
+        // Only rendered when true (unlike the two badges above, which always show one of two
+        // states) -- this is a plain "FYI" indicator, not a workflow state an admin needs to see
+        // either way of, and most comments will never have one, so a "Keine Antwort" pill on
+        // every single row would mostly just be noise.
+        $reply = $hasReply ? $this->pill('↩ Mit Antwort', '#e6efe0', '#225210') : '';
+
+        return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;">'.$email.$pub.$reply.'</div>';
     }
 
     /**
