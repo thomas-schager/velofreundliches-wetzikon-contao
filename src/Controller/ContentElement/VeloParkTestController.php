@@ -39,11 +39,28 @@ class VeloParkTestController extends AbstractContentElementController
         'velo_pt_crit_weather' => ['ja' => 'ja', 'wenige' => 'wenige', 'nein' => 'nein'],
     ];
 
+    /**
+     * Legend text shown in each criterion's own info popover (template, .vw-parktest__criteria-info)
+     * -- hand-written rather than derived from CRITERIA_OPTIONS above, since the wording here uses
+     * an en dash ("50–100") the DCA's own option value ("50-100", a plain hyphen) doesn't carry,
+     * and deriving it would couple this user-facing text to option-value spelling changes that
+     * have nothing to do with it.
+     */
+    private const CRITERIA_HINTS = [
+        'velo_pt_crit_access' => 'Mögliche Werte: gut, mittel, schlecht',
+        'velo_pt_crit_steps_entrance' => 'Mögliche Werte: <50, 50–100, 100+',
+        'velo_pt_crit_steps_carts' => 'Mögliche Werte: <50, 50–100, 100+',
+        'velo_pt_crit_trailer_space' => 'Mögliche Werte: ja, knapp, nein',
+        'velo_pt_crit_free_spaces' => 'Mögliche Werte: ja, teils, nein',
+        'velo_pt_crit_weather' => 'Mögliche Werte: ja, wenige, nein',
+    ];
+
     protected function getResponse(FragmentTemplate $template, ContentModel $model, Request $request): Response
     {
         $this->addDefaultDataToTemplate($template, $model->row());
 
         $template->set('pt_title', $model->velo_pt_title);
+        $template->set('pt_title_tag', $model->velo_pt_title_tag ?: 'h1');
         $template->set('lead', $model->velo_lead);
 
         $highlights = StringUtil::deserialize($model->velo_pt_highlights, true);
@@ -61,17 +78,17 @@ class VeloParkTestController extends AbstractContentElementController
             [
                 'label' => 'Lage & Erreichbarkeit',
                 'items' => [
-                    ['label' => 'Erreichbarkeit, Anfahrt', 'value' => $this->fieldLabel('velo_pt_crit_access', $model->velo_pt_crit_access)],
-                    ['label' => 'Schritte bis zum Eingang', 'value' => $this->fieldLabel('velo_pt_crit_steps_entrance', $model->velo_pt_crit_steps_entrance)],
-                    ['label' => 'Schritte bis zu den Einkaufswagen', 'value' => $this->fieldLabel('velo_pt_crit_steps_carts', $model->velo_pt_crit_steps_carts)],
+                    $this->criteriaItem('velo_pt_crit_access', 'Erreichbarkeit, Anfahrt', $model->velo_pt_crit_access),
+                    $this->criteriaItem('velo_pt_crit_steps_entrance', 'Schritte bis zum Eingang', $model->velo_pt_crit_steps_entrance),
+                    $this->criteriaItem('velo_pt_crit_steps_carts', 'Schritte bis zu den Einkaufswagen', $model->velo_pt_crit_steps_carts),
                 ],
             ],
             [
                 'label' => 'Vor Ort',
                 'items' => [
-                    ['label' => 'Platz für Veloanhänger & Cargobikes', 'value' => $this->fieldLabel('velo_pt_crit_trailer_space', $model->velo_pt_crit_trailer_space)],
-                    ['label' => 'Ausreichend Plätze während Stosszeiten', 'value' => $this->fieldLabel('velo_pt_crit_free_spaces', $model->velo_pt_crit_free_spaces)],
-                    ['label' => 'Wettergeschützte Velo-Parkplätze', 'value' => $this->fieldLabel('velo_pt_crit_weather', $model->velo_pt_crit_weather)],
+                    $this->criteriaItem('velo_pt_crit_trailer_space', 'Platz für Veloanhänger & Cargobikes', $model->velo_pt_crit_trailer_space),
+                    $this->criteriaItem('velo_pt_crit_free_spaces', 'Ausreichend Plätze während Stosszeiten', $model->velo_pt_crit_free_spaces),
+                    $this->criteriaItem('velo_pt_crit_weather', 'Wettergeschützte Velo-Parkplätze', $model->velo_pt_crit_weather),
                 ],
             ],
         ]);
@@ -103,5 +120,23 @@ class VeloParkTestController extends AbstractContentElementController
         }
 
         return self::CRITERIA_OPTIONS[$field][$value] ?? $value;
+    }
+
+    /**
+     * Builds one .vw-parktest__criteria row's template data, including its own info-popover
+     * legend (null when the field has no CRITERIA_HINTS entry, which the template treats as
+     * "no icon for this row"). $field also becomes part of that row's trigger/popover id and
+     * anchor-name in the template, alongside the content element's own id -- see
+     * .vw-parktest__criteria-info in site.css for why both are needed (not just the content
+     * element id) to keep every criterion's own anchor unique within one card.
+     */
+    private function criteriaItem(string $field, string $label, string $value): array
+    {
+        return [
+            'key' => $field,
+            'label' => $label,
+            'value' => $this->fieldLabel($field, $value),
+            'hint' => self::CRITERIA_HINTS[$field] ?? null,
+        ];
     }
 }

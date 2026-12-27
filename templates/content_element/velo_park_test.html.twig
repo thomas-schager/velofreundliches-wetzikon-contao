@@ -1,43 +1,61 @@
 {# velo_park_test content element — "Veloparkplätze"-style test report.
-   Main column: heading + lead, besonderheiten highlights, free-text explanation, alongside the
-   card on desktop. On mobile: heading -> lead -> highlights -> card -> explanation -- the
-   besonderheiten (+/~/-) read as part of the quick-glance summary above the card, while the
-   longer free-text explanation stays below it. See the four-area grid in .vw-parktest__grid. #}
+   explanation is rendered TWICE from the same variable, each copy hidden at the opposite
+   breakpoint via CSS (see .vw-parktest__explanation-block--inline/--after in site.css) --
+   deliberately, not an oversight: on mobile it must appear after the card (heading -> lead ->
+   highlights -> card -> explanation), but on desktop it needs to flow immediately after the
+   highlights list with zero dependency on the card's height, which only works if it's inside
+   the same flex box as lead/highlights (.vw-parktest__main). A single DOM node can't satisfy
+   both at once -- nest it there and mobile would render it right after highlights too, before
+   the card. Two CSS-toggled copies of the same underlying content is the standard way out
+   (same idea as e.g. Bootstrap's d-md-none/d-none-d-md-block), not a duplication of actual
+   content since both render the same `explanation` variable. Replaces an earlier single
+   after-the-grid version that left unnatural blank space above it on desktop, waiting for the
+   (taller) card to finish before it could start (found on
+   /tests/parkplaetze-und-abstellmoeglichkeiten, 2026-12-27). #}
 {% extends '@Contao/content_element/_base.html.twig' %}
 
 {# Defensively clear the base template's own auto-rendered headline (it would otherwise render
    above our custom wrapper if a stray value were ever present on the shared `headline` column)
    -- same defensive pattern as velo_hero.html.twig, even though this element no longer uses
-   that field at all. The page title is always an H1 now, via the dedicated velo_pt_title field
-   (plain text, no level selector -- editors can't change it to h2/h3/etc.), rendered directly
-   below with a scoped class so it keeps the exact visual size it always had (the design
-   system's H2 scale), not the bigger/bolder generic H1 rule. #}
+   that field at all. The title itself comes from the dedicated velo_pt_title field, rendered
+   below with a scoped class (.vw-parktest__title in site.css, margin-top:0 only -- no fixed
+   font-size/weight) so its visual size follows whichever tag pt_title_tag picks, same as every
+   other heading on the site. #}
 {% set headline = {text: '', tagName: 'h1'} %}
+{% set pt_tag = pt_title_tag|default('h1') %}
 
 {% block content %}
 <section class="vw-parktest">
     <div class="vw-container vw-parktest__grid">
-        <div class="vw-parktest__lead-block">
-            {% if pt_title %}<h1 class="vw-parktest__title">{{ pt_title|raw }}</h1>{% endif %}
-            {% if lead %}<p class="vw-lead vw-parktest__lead">{{ lead }}</p>{% endif %}
-        </div>
-
-        {% if highlights %}
-            <div class="vw-parktest__highlights-block">
-                <ul class="vw-highlight-list">
-                    {% for item in highlights %}
-                        {% if item.text %}
-                            <li class="vw-highlight-list__item vw-highlight-list__item--{{ item.sentiment }}">
-                                <span class="vw-highlight-list__mark" aria-hidden="true">
-                                    <i data-lucide="{{ item.sentiment == 'positive' ? 'check' : (item.sentiment == 'negative' ? 'x' : 'minus') }}" width="20" height="20"></i>
-                                </span>
-                                <span>{{ item.text }}</span>
-                            </li>
-                        {% endif %}
-                    {% endfor %}
-                </ul>
+        <div class="vw-parktest__main">
+            <div class="vw-parktest__lead-block">
+                {% if pt_title %}<{{ pt_tag }} class="vw-parktest__title">{{ pt_title|raw }}</{{ pt_tag }}>{% endif %}
+                {% if lead %}<p class="vw-lead vw-parktest__lead">{{ lead }}</p>{% endif %}
             </div>
-        {% endif %}
+
+            {% if highlights %}
+                <div class="vw-parktest__highlights-block">
+                    <ul class="vw-highlight-list">
+                        {% for item in highlights %}
+                            {% if item.text %}
+                                <li class="vw-highlight-list__item vw-highlight-list__item--{{ item.sentiment }}">
+                                    <span class="vw-highlight-list__mark" aria-hidden="true">
+                                        <i data-lucide="{{ item.sentiment == 'positive' ? 'check' : (item.sentiment == 'negative' ? 'x' : 'minus') }}" width="20" height="20"></i>
+                                    </span>
+                                    <span>{{ item.text }}</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {% if explanation %}
+                <div class="vw-parktest__explanation-block vw-parktest__explanation-block--inline">
+                    <div class="vw-parktest__explanation">{{ explanation|raw }}</div>
+                </div>
+            {% endif %}
+        </div>
 
         <aside class="vw-card vw-card--campaign vw-parktest__card">
             {% if note %}
@@ -53,13 +71,13 @@
                            mouse users is wired up in the script block below ("Variante 5" from the
                            /tmp comparison -- see that file's own comments for why the hover JS is
                            guarded behind a (hover:hover) media check). #}
-                        <button type="button" class="vw-parktest__note-trigger" id="vw-pt-note-trigger-{{ data.id }}" popovertarget="vw-pt-note-pop-{{ data.id }}">
+                        <button type="button" class="vw-parktest__note-trigger vw-pt-info-trigger" id="vw-pt-note-trigger-{{ data.id }}" popovertarget="vw-pt-note-pop-{{ data.id }}" style="anchor-name: --vw-pt-note-anchor-{{ data.id }};">
                             <i data-lucide="info" width="14" height="14"></i>
                             Berechnung
                         </button>
                     </div>
                 </div>
-                <div id="vw-pt-note-pop-{{ data.id }}" popover class="vw-parktest__note-bubble">
+                <div id="vw-pt-note-pop-{{ data.id }}" popover class="vw-parktest__note-bubble" style="position-anchor: --vw-pt-note-anchor-{{ data.id }};">
                     Bei jedem Kriterium gibt es 2, 1 oder 0 Punkte. Besonderheiten nutzen wir zum Auf- oder Abrunden. Die schlechteste Note ist eine 1, die beste eine 6.
                 </div>
             {% endif %}
@@ -70,7 +88,18 @@
                     <ul class="vw-parktest__criteria">
                         {% for c in group.items %}
                             {% if c.value %}
-                                <li><span>{{ c.label }}</span><strong>{{ c.value }}</strong></li>
+                                <li>
+                                    <span>
+                                        {{ c.label }}
+                                        {% if c.hint %}
+                                            <button type="button" class="vw-parktest__criteria-info vw-pt-info-trigger" id="vw-pt-crit-trigger-{{ data.id }}-{{ c.key }}" popovertarget="vw-pt-crit-pop-{{ data.id }}-{{ c.key }}" style="anchor-name: --vw-pt-crit-anchor-{{ data.id }}-{{ c.key }};" aria-label="Mögliche Werte für {{ c.label }} anzeigen">
+                                                <i data-lucide="info" width="12" height="12"></i>
+                                            </button>
+                                            <div id="vw-pt-crit-pop-{{ data.id }}-{{ c.key }}" popover class="vw-parktest__criteria-bubble" style="position-anchor: --vw-pt-crit-anchor-{{ data.id }}-{{ c.key }};">{{ c.hint }}</div>
+                                        {% endif %}
+                                    </span>
+                                    <strong>{{ c.value }}</strong>
+                                </li>
                             {% endif %}
                         {% endfor %}
                     </ul>
@@ -91,21 +120,41 @@
                 {% if address %}<p class="vw-parktest__address">{{ address }}</p>{% endif %}
             {% endif %}
         </aside>
-
-        {% if explanation %}
-            <div class="vw-parktest__explanation-block">
-                <div class="vw-parktest__explanation">{{ explanation|raw }}</div>
-            </div>
-        {% endif %}
     </div>
+
+    {% if explanation %}
+        <div class="vw-container vw-parktest__explanation-block vw-parktest__explanation-block--after">
+            <div class="vw-parktest__explanation">{{ explanation|raw }}</div>
+        </div>
+    {% endif %}
 </section>
 
-{% if note %}
-    <script>
-    (function () {
-        var trigger = document.getElementById('vw-pt-note-trigger-{{ data.id }}');
-        var bubble = document.getElementById('vw-pt-note-pop-{{ data.id }}');
-        if (!trigger || !bubble) { return; }
+<script>
+(function () {
+    /* Wires hover-to-open (desktop only) for every info-style popover trigger in this element --
+       the "Berechnung" trigger above and each criterion's own value-legend trigger. One shared,
+       idempotent script instead of one hand-wired pair: a page can have several velo_park_test
+       instances, each printing this same script block, so data-pt-hover-wired guards against a
+       later instance's copy re-attaching a second set of listeners to an EARLIER instance's
+       triggers (querySelectorAll below is NOT scoped to this instance's own markup -- harmless
+       either way since showPopover()/hidePopover() guard against a no-op re-call, but pointless
+       work to repeat on every instance).
+       anchor-name/position-anchor moved to an inline style on each trigger/popover (see the
+       markup above and .vw-parktest__note-trigger's own comment in site.css) -- they used to be
+       a single hardcoded custom-ident shared by every instance of a class, which silently broke
+       once a page had two velo_park_test elements: anchor-name must be unique per element, so
+       with two triggers claiming the same name, every bubble on the page anchored itself to
+       whichever one actually won it, leaving at least one card's bubble positioned under a
+       DIFFERENT card's trigger instead of its own -- reported as "hover stops working with two
+       cards on a page" (found on /tests/parkplaetze-und-abstellmoeglichkeiten, 2026-12-27). */
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) { return; }
+
+    document.querySelectorAll('.vw-pt-info-trigger').forEach(function (trigger) {
+        if (trigger.dataset.ptHoverWired) { return; }
+        trigger.dataset.ptHoverWired = '1';
+
+        var bubble = document.getElementById(trigger.getAttribute('popovertarget'));
+        if (!bubble) { return; }
 
         /* A real touch tap doesn't just fire touchstart/touchend+click -- browsers synthesize a
            mouseenter/mouseover/mousedown/mouseup pass right before the click, for compatibility
@@ -113,20 +162,18 @@
            order a tap produces: touchstart, touchend, mouseover, mouseenter, mousedown, mouseup,
            click). Without this guard, that synthetic mouseenter would call showPopover() first,
            and the native click-toggle (already open) would immediately close it again -- tap
-           would open-then-instantly-close instead of staying open. Only attach the hover
-           listeners on devices that actually have a real hovering pointer; touch-only devices
-           rely solely on the native click/tap toggle from popovertarget. */
-        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            trigger.addEventListener('mouseenter', function () {
-                if (!bubble.matches(':popover-open')) { bubble.showPopover(); }
-            });
-            trigger.addEventListener('mouseleave', function () {
-                if (bubble.matches(':popover-open')) { bubble.hidePopover(); }
-            });
-        }
-    })();
-    </script>
-{% endif %}
+           would open-then-instantly-close instead of staying open. The (hover:hover) check above
+           already excludes touch-only devices from this whole block; this additionally covers
+           hybrid devices that have both a real pointer and a touchscreen. */
+        trigger.addEventListener('mouseenter', function () {
+            if (!bubble.matches(':popover-open')) { bubble.showPopover(); }
+        });
+        trigger.addEventListener('mouseleave', function () {
+            if (bubble.matches(':popover-open')) { bubble.hidePopover(); }
+        });
+    });
+})();
+</script>
 
 {% if lat and lng %}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
