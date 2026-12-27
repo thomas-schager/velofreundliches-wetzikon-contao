@@ -158,7 +158,12 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: var(--tracking-tight);
 }
 h1 { font-weight: 700; font-size: clamp(var(--text-4xl), 5vw, var(--text-6xl));  line-height: var(--lh-tight); }
-h2 { font-weight: 600; font-size: clamp(var(--text-3xl), 3.5vw, var(--text-4xl)); line-height: var(--lh-tight); }
+/* Flat --text-3xl (36px), not a clamp up to --text-4xl (48px) like it used to be -- h2 (and the
+   two other selectors tied to this same tier, see their own comments) no longer needs to grow
+   on wide viewports: 36px already read correctly next to h1, and the previous clamp's floor was
+   36px anyway, so this only removes the growth on screens wide enough to exceed it, same as
+   h3-h6 below already being flat (2026-12-27). */
+h2 { font-weight: 600; font-size: var(--text-3xl); line-height: var(--lh-tight); }
 h3 { font-weight: 600; font-size: var(--text-2xl); line-height: var(--lh-snug); }
 h4 { font-weight: 600; font-size: var(--text-xl);  line-height: var(--lh-snug); }
 h5 { font-weight: 600; font-size: var(--text-sm);  line-height: var(--lh-snug); letter-spacing: var(--tracking-tight); }
@@ -246,20 +251,25 @@ h6 { font-weight: 500; font-size: var(--text-xs);  line-height: var(--lh-snug); 
 
 /* A plain <h1> rendered via Contao's native "Überschrift" field (no .vw-heading wrapper, e.g. a
    bare "text" content element used as a page title) should read as an ordinary page title --
-   same tier as .vw-heading h1 above -- not inherit the bare global h1 rule's clamp(--text-4xl,
-   5vw, --text-6xl), which exists only for .vw-hero__title (the one legitimately hero-sized h1 on
-   the site). Without this exclusion-based override, any other native-headline h1 fell through to
-   hero size (found on /tests/parkplaetze-und-abstellmoeglichkeiten, 2026-11-13). :not(.vw-hero__title)
-   is the exception valve for that and any future "h1 that should stay big" case.
-   font-weight stays 700 (the bare h1 rule's own weight), not 600 like .vw-heading h1 -- this
-   selector also matches the news reader's bare article headline (news_full.html.twig has no
-   wrapper class on it either), which sits directly above a bare, equally-unstyled <h2>
-   (the subheadline). The bare global h2 rule (below) happens to use this exact same
-   font-size clamp, so at 600 weight the two were pixel-identical with nothing to tell them
-   apart (found on /news/.../artikel/..., 2026-11-25). Keeping the bold weight here is enough
-   to restore the hierarchy without growing past this tier's intentional size cap. */
+   not inherit the bare global h1 rule's clamp(--text-4xl, 5vw, --text-6xl), which exists only
+   for .vw-hero__title (the one legitimately hero-sized h1 on the site). Without this
+   exclusion-based override, any other native-headline h1 fell through to hero size (found on
+   /tests/parkplaetze-und-abstellmoeglichkeiten, 2026-11-13). :not(.vw-hero__title) is the
+   exception valve for that and any future "h1 that should stay big" case.
+   Used to be pinned to the exact same font-size as the bare h2 rule above (differing only by
+   font-weight, 700 vs 600) -- until h2 dropped from clamp(--text-3xl, 3.5vw, --text-4xl) to a
+   flat --text-3xl (2026-12-27) and this coupled h1 shrank right along with it, collapsing the
+   size gap a plain page-title h1 should still have over a subheading (found on
+   /tests/parkplaetze-und-abstellmoeglichkeiten again, same day). Deliberately decoupled now:
+   flat --text-4xl (48px, was already this tier's own ceiling under the old clamp) gives this
+   h1 its own fixed size one step above h2's 36px, independent of whatever h2 does from here on.
+   font-weight stays 700 (the bare h1 rule's own weight) -- this selector also matches the news
+   reader's bare article headline (news_full.html.twig has no wrapper class on it either), which
+   sits directly above a bare, equally-unstyled <h2> subheadline; the size difference alone is
+   now enough to keep them apart, on top of the weight difference already doing that since
+   2026-11-25. */
 :where(.mod_article, .vw-prose-flow) h1:not(.vw-hero__title) {
-  font-size: clamp(var(--text-3xl), 3.5vw, var(--text-4xl));
+  font-size: var(--text-4xl);
   font-weight: 700;
 }
 
@@ -317,12 +327,22 @@ nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
    styled separately and deliberately huge) -- every page should still carry exactly one real
    <h1> for SEO/a11y, so give it a size appropriate for a normal page title instead of the bare
    global h1 rule's clamp(--text-4xl, 5vw, --text-6xl), which made it unusable anywhere but the
-   hero. Deliberately its OWN tier, not a copy of the bare h2 rule below -- velo_steps/
-   velo_positions render a real <h2> right under this on the same page (their own section intro),
-   and an h1 that numerically matches h2's clamp erases the hierarchy between them (2026-11-08). */
+   hero.
+   Same flat --text-4xl/700 as the OTHER "plain page title" h1 tier below
+   (:where(.mod_article, .vw-prose-flow) h1:not(.vw-hero__title)) -- until 2026-12-27 this was
+   its own, smaller tier (--text-3xl/600) to stay clearly larger than the .vw-heading h2
+   section-intro tier right below without numerically matching it (2026-11-08). That reasoning
+   about .vw-heading h2 still holds (48px vs. 28-36px separates them even more clearly than
+   36px vs. 28-36px did), but the two "plain page title" h1 tiers had meanwhile drifted apart
+   from EACH OTHER instead: the bare h1 rule below was decoupled from h2's size and bumped to
+   --text-4xl the same day h2 itself shrank, while this one stayed at the old --text-3xl value
+   -- so a velo_lead instance now looked visibly smaller/lighter than a plain-text h1 of the
+   exact same "page title" kind used elsewhere on the very same page (found on
+   /tests/parkplaetze-und-abstellmoeglichkeiten, 2026-12-27). Unified back to one shared value
+   for both. */
 .vw-heading h1 {
-  font-size: clamp(var(--text-3xl), 3.5vw, var(--text-4xl));
-  font-weight: 600;
+  font-size: var(--text-4xl);
+  font-weight: 700;
   line-height: var(--lh-tight);
   margin-top: var(--space-2);
 }

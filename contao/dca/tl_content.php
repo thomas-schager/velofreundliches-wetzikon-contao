@@ -120,7 +120,7 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_feature_photo'] =
     '{invisible_legend:hide},invisible,start,stop';
 
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_park_test'] =
-    '{type_legend},type,velo_pt_title,velo_lead;'.
+    '{type_legend},type,velo_pt_title_tag,velo_pt_title,velo_lead;'.
     '{highlights_legend},velo_pt_highlights;'.
     '{explanation_legend},velo_pt_explanation;'.
     '{note_legend},velo_pt_note;'.
@@ -494,13 +494,30 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['velo_tabs'] = [
 // ============================================================
 
 // Dedicated plain-text title field instead of the generic headline (inputUnit) field -- this
-// heading is always the page's H1, editors can't change the level. Same pattern as
-// velo_hero_title (also a fixed-level, plain-text title field for exactly this reason).
+// element needed 'allowHtml' (for inline <em> etc.) plus a full-width text input, neither of
+// which the native headline field's combined level+text widget supports. The level itself is
+// now editable via velo_pt_title_tag below (separate field, not the native headline widget's
+// built-in level dropdown, for the same reason).
 $GLOBALS['TL_DCA']['tl_content']['fields']['velo_pt_title'] = [
-    'label'     => ['H1-Titel (HTML erlaubt)', 'Titel der Seite. HTML-Tags wie <em> sind erlaubt.'],
+    'label'     => ['Titel (HTML erlaubt)', 'Titel der Seite. HTML-Tags wie <em> sind erlaubt.'],
     'inputType' => 'text',
     'eval'      => ['allowHtml' => true, 'maxlength' => 255, 'tl_class' => 'clr long'],
     'sql'       => "varchar(255) NOT NULL default ''",
+];
+
+// Heading level for velo_pt_title above -- defaults to h1 (this title has always been the
+// page's H1 so far), but editors can now pick any level, e.g. when several velo_park_test
+// instances sit under one real page heading on the same page. Visual size follows the chosen
+// level, same as every other heading on the site (see .vw-parktest__title in site.css) -- this
+// used to stay pinned to a fixed size regardless of tag, which looked fine for a single
+// page-top instance but left same-tagged headings elsewhere on the page visually
+// indistinguishable once pages started stacking several of these (2026-12-27).
+$GLOBALS['TL_DCA']['tl_content']['fields']['velo_pt_title_tag'] = [
+    'label'     => ['Titel-Ebene', 'Überschriften-Ebene (bestimmt auch die Grösse)'],
+    'inputType' => 'select',
+    'options'   => ['h1' => 'H1', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'h5' => 'H5', 'h6' => 'H6'],
+    'eval'      => ['tl_class' => 'w50 clr'],
+    'sql'       => "varchar(2) NOT NULL default 'h1'",
 ];
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['velo_pt_highlights'] = [

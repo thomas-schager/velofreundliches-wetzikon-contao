@@ -1403,31 +1403,57 @@
      it horizontally instead of wrapping its content */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
-  /* Mobile reading order: heading+lead, then besonderheiten highlights (+/~/-) as part of the
-     quick-glance summary, then the card, then the longer free-text explanation last. */
-  grid-template-areas: "lead" "highlights" "card" "explanation";
+  /* Mobile reading order: main (heading+lead, then besonderheiten highlights as part of the
+     quick-glance summary), then the card. The longer free-text explanation comes after both,
+     deliberately NOT part of this grid at all -- see .vw-parktest__explanation-block below. */
+  grid-template-areas: "main" "card";
 }
 @media (min-width: 960px) {
   .vw-parktest__grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    /* "card" repeats across all three rows of the second column, so it automatically spans
-       the full height of the left column's three stacked pieces -- same mechanism as any
-       rectangular named-area span. */
-    grid-template-areas: "lead card" "highlights card" "explanation card";
+    grid-template-areas: "main card";
     align-items: start;
-    /* Explicit column/row gap, not the shorthand: lead/highlights/explanation now share the
-       left column (stacked across three grid rows), so a row-gap here would stack ON TOP OF
-       each block's own trailing margin between them -- row-gap stays 0, those margins are the
-       only thing controlling that spacing (restored below, zeroed on mobile where the grid's
-       own row-gap already provides it and grid items never collapse margins with siblings). */
     column-gap: var(--space-8);
-    row-gap: 0;
   }
 }
 
-.vw-parktest__lead-block { grid-area: lead; min-width: 0; }
-.vw-parktest__highlights-block { grid-area: highlights; min-width: 0; }
-.vw-parktest__explanation-block { grid-area: explanation; min-width: 0; }
+/* Groups the heading+lead and the besonderheiten highlights into ONE grid item sharing a single
+   row with the card, rather than each being its own row the card used to span (along with a
+   third "explanation" row, now moved out entirely -- see .vw-parktest__explanation-block below).
+   A tall card (note + two criteria groups + map) spanning MULTIPLE auto-sized rows alongside
+   much shorter siblings forced the browser to inflate every one of those rows to fit it, leaving
+   unnatural blank space above each sibling before the next row started (found on
+   /tests/parkplaetze-und-abstellmoeglichkeiten, 2026-12-27). With only one shared row left, that
+   can't happen any more -- its height is simply the taller of its two normal, non-spanning
+   participants, same as any ordinary grid row. Internal spacing between the heading/lead and
+   the highlights list is this element's own flex gap now, not grid-row margins -- one value for
+   every viewport, no separate mobile/desktop margin-bottom dance needed any more either. */
+.vw-parktest__main {
+  grid-area: main;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+/* Two copies of the same `explanation` variable (see the template's own comment for why) --
+   exactly one is ever visible at a time, toggled by breakpoint, never both.
+   --inline lives inside .vw-parktest__main itself (a flex child alongside lead/highlights), so
+   it needs no spacing rule of its own -- that flex container's own `gap` already places it
+   correctly relative to the highlights list above it, same value, no separate media query.
+   Hidden by default (mobile uses --after instead) and only switched on at the 960px+ breakpoint
+   below, where .vw-parktest__main sits beside the card and this can flow immediately after the
+   highlights list with zero dependency on the card's height. */
+.vw-parktest__explanation-block--inline { display: none; }
+/* --after sits outside .vw-parktest__grid entirely -- a plain full-width block below it (this
+   was the single mobile-and-desktop version until today; now only ever rendered on mobile,
+   where it keeps the existing "appears after the card" position). margin-top is its own
+   spacing need, independent of .vw-parktest__main's flex gap since it isn't that flex
+   container's child. Shown by default and switched off at 960px+ in favour of --inline above. */
+.vw-parktest__explanation-block--after { margin-top: var(--space-6); }
+@media (min-width: 960px) {
+  .vw-parktest__explanation-block--inline { display: block; }
+  .vw-parktest__explanation-block--after { display: none; }
+}
 /* margin-bottom comes from the global vertical-rhythm rule (colors_and_type.css,
    :where(.mod_article, .vw-prose-flow) h1, h2 { ... }) -- that rule already treats h1 and h2
    identically, so no separate override needed here even though the tag changed. margin-top is
@@ -1435,31 +1461,24 @@
    this title always sits inside its own top-padded section regardless of where .vw-parktest
    lands on the page, so it must always be zero, not just when the element happens to be
    page-first (2026-11-14, see colors_and_type.css for the full story). */
-/* This heading is semantically the page's H1 now (see the template comment for why), but must
-   keep the exact visual size it always had as a bare h2 -- the global h1 rule is bigger/bolder
-   (clamp(text-4xl,5vw,text-6xl), weight 700) than what this has shown since launch
-   (clamp(text-3xl,3.5vw,text-4xl), weight 600). Reuses the design system's own H2 scale
-   rather than inventing a new size, so the tag became more semantically correct without any
-   visible change. */
-.vw-parktest__title { margin-top: 0; font-weight: 600; font-size: clamp(var(--text-3xl), 3.5vw, var(--text-4xl)); }
-/* Two-class selectors, not bare .vw-parktest__lead/.vw-highlight-list -- each is the last (or
-   only) child of its grid-item wrapper, so the global `p:last-child { margin-bottom: 0 }`
-   reset (colors_and_type.css) would otherwise win the lead paragraph's margin on specificity.
-   Zeroed by default (mobile: the grid's own row-gap provides the space instead), restored at
-   960px+ where row-gap is 0 and these margins become the only thing providing it. */
-.vw-parktest__lead-block .vw-parktest__lead,
-.vw-parktest__highlights-block .vw-highlight-list { margin-bottom: 0; }
-@media (min-width: 960px) {
-  .vw-parktest__lead-block .vw-parktest__lead,
-  .vw-parktest__highlights-block .vw-highlight-list { margin-bottom: var(--space-6); }
-}
+/* No fixed font-size/weight here (there used to be one, pinning this to the H2 scale
+   regardless of tag) -- now that velo_pt_title_tag lets editors pick any level, and a page can
+   have several velo_park_test instances stacked under one real page heading (found on
+   /tests/parkplaetze-und-abstellmoeglichkeiten: a h2-tagged page title above two h2-tagged
+   .vw-parktest__title instances, pixel-identical with no visual hierarchy at all between
+   them), this needs to size like whatever level it actually is, same as every other heading
+   on the site -- h1 gets colors_and_type.css's own `:where(.mod_article) h1:not(.vw-hero__title)`
+   cap (same size as h2, but bold) and h2-h6 fall through to the bare per-level rules. Only
+   margin-top:0 stays a hard override (this section provides its own top spacing already, see
+   colors_and_type.css's "VERTICAL RHYTHM" comment for why this selector is listed there). */
+.vw-parktest__title { margin-top: 0; }
 
 .vw-parktest__card {
   grid-area: card;
   padding: 24px;
   /* grid items default to min-width:auto, which refuses to shrink below the content's
      intrinsic width (e.g. the criteria rows) and overflows the viewport on mobile -- see
-     .vw-parktest__main below for the same fix on the other column */
+     .vw-parktest__main above for the same fix on the other column */
   min-width: 0;
 }
 @media (min-width: 600px) {
@@ -1491,7 +1510,18 @@
    trigger carries anchor-name so the bubble (an actual top-layer popover, not absolutely
    positioned in normal flow) can anchor itself directly below it via CSS anchor positioning;
    browsers without anchor-positioning support just fall back to the popover's own default
-   (centered in the viewport) -- degraded but still functional, never broken. */
+   (centered in the viewport) -- degraded but still functional, never broken.
+   anchor-name/position-anchor are NOT set here any more -- they used to be a single hardcoded
+   custom-ident shared by every instance of this class on the page, which broke completely once
+   a page had two velo_park_test elements: anchor-name must be unique per element for CSS anchor
+   positioning to resolve correctly, so with two triggers claiming the same name, both bubbles
+   ended up anchored to whichever one actually won it (typically the later one in the DOM),
+   leaving the first card's bubble positioned under the SECOND card's trigger instead of its own
+   -- reported as "hover stops working with two cards on a page" (found on
+   /tests/parkplaetze-und-abstellmoeglichkeiten, 2026-12-27). Fixed by moving both properties to
+   an inline style built from the content element's own id (+ field key for the criteria
+   triggers below), the same per-instance-uniqueness pattern every other id on this page
+   already uses (vw-pt-note-trigger-{{ data.id }} etc.) -- see the template. */
 .vw-parktest__note-trigger-wrap { margin-top: var(--space-2); }
 .vw-parktest__note-trigger {
   display: inline-flex;
@@ -1502,19 +1532,20 @@
   cursor: pointer;
   color: var(--color-muted);
   font: 500 var(--text-xs) var(--font-body);
-  anchor-name: --vw-pt-note-anchor;
 }
 .vw-parktest__note-trigger svg { width: 14px; height: 14px; margin-right: 4px; }
 .vw-parktest__note-trigger:hover,
 .vw-parktest__note-trigger:focus-visible { color: var(--color-primary); }
-[popover].vw-parktest__note-bubble {
-  position-anchor: --vw-pt-note-anchor;
+/* Shared bubble chrome for both the "Berechnung" explanation and each criterion's own
+   value-legend popover below -- position-anchor stays per-instance inline (see above), only
+   the width differs (the criteria hints are much shorter one-liners). */
+[popover].vw-parktest__note-bubble,
+[popover].vw-parktest__criteria-bubble {
   position: absolute;
   top: anchor(bottom);
   justify-self: anchor-center;
   margin: 0;
   margin-top: 8px;
-  width: 260px;
   max-width: 90vw;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
@@ -1528,6 +1559,26 @@
   text-transform: none;
   letter-spacing: normal;
 }
+[popover].vw-parktest__note-bubble { width: 260px; }
+[popover].vw-parktest__criteria-bubble { width: 220px; }
+/* Small inline info icon next to a criterion's label (e.g. "Erreichbarkeit, Anfahrt"), same
+   "info" lucide icon as the Berechnung trigger above, just smaller to match the surrounding
+   --text-sm row. */
+.vw-parktest__criteria-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin-left: 4px;
+  cursor: pointer;
+  color: var(--color-muted);
+  vertical-align: -2px;
+}
+.vw-parktest__criteria-info svg { width: 12px; height: 12px; }
+.vw-parktest__criteria-info:hover,
+.vw-parktest__criteria-info:focus-visible { color: var(--color-primary); }
 
 /* Group label, same visual treatment as .vw-parktest__note-label above it (uppercase, tracked,
    muted) so it reads as part of the same card's design language. No extra margin/gap rule is
@@ -1606,8 +1657,7 @@
    font-size:var(--text-base) rule (one class + one tag, specificity 0,1,1) otherwise beats this
    rule's intended font-size (0,1,0) regardless of source order, silently rendering the address
    at normal body-text size (16px) instead of the small muted caption (--text-xs, 12px) every
-   other caption in this file achieves -- same fix pattern already used for
-   .vw-parktest__lead-block .vw-parktest__lead above. */
+   other caption in this file achieves. */
 .vw-parktest__card .vw-parktest__address { margin-top: var(--space-2); font: 400 var(--text-xs) var(--font-body); color: var(--color-text-muted); text-align: center; }
 .vw-parktest-pin { width: 24px; height: 32px; }
 .vw-parktest-pin svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.22)); }
@@ -1621,7 +1671,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   border-left: 3px solid transparent;
   font: 400 var(--text-base) var(--font-body);
