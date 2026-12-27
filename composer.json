@@ -31,10 +31,12 @@
     },
     "scripts": {
         "post-install-cmd": [
-            "@php vendor/bin/contao-setup"
+            "@php vendor/bin/contao-setup",
+            "@php bin/build-css.php"
         ],
         "post-update-cmd": [
-            "@php vendor/bin/contao-setup"
+            "@php vendor/bin/contao-setup",
+            "@php bin/build-css.php"
         ]
     }
 }

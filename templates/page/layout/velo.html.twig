@@ -3,14 +3,19 @@
 
 {% block head %}
     {{ parent() }}
+    {# .min.css, not the source files -- bin/build-css.php regenerates these (comment-free,
+       whitespace-stripped) from the committed, heavily commented source on every
+       composer install/update (see that script's own comment for why and composer.json's
+       post-install-cmd/post-update-cmd for the hook). Edit the source .css files, never these
+       directly -- they're gitignored build output and get overwritten on the next install. #}
     {% add 'velo_fonts' to stylesheets %}
-        <link rel="stylesheet" href="{{ asset('files/themes/velo/css/fonts.css') }}">
+        <link rel="stylesheet" href="{{ asset('files/themes/velo/css/fonts.min.css') }}">
     {% endadd %}
     {% add 'velo_colors' to stylesheets %}
-        <link rel="stylesheet" href="{{ asset('files/themes/velo/css/colors_and_type.css') }}">
+        <link rel="stylesheet" href="{{ asset('files/themes/velo/css/colors_and_type.min.css') }}">
     {% endadd %}
     {% add 'velo_site' to stylesheets %}
-        <link rel="stylesheet" href="{{ asset('files/themes/velo/css/site.css') }}">
+        <link rel="stylesheet" href="{{ asset('files/themes/velo/css/site.min.css') }}">
     {% endadd %}
 {% endblock %}
 
