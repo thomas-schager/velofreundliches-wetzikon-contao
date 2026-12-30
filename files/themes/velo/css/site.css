@@ -494,7 +494,14 @@
     padding-bottom: 24px;
     padding-right: 0;
   }
-  .vw-melde__card--with-map .vw-melde__map { flex: 1; aspect-ratio: auto; }
+  /* min-height 330px -- 20% more than this card's previous ~276px content-driven height here
+     (text column + its 24px/28px padding, with nothing else setting a height at this
+     breakpoint), confirmed against a live measurement after the aspect-ratio change below
+     turned out to only affect the sub-720px stacked layout and left this row's height
+     unchanged. A floor, not a fixed height: stretch (align-items:stretch on the row above)
+     still grows the map -- and with it the whole card, since .vw-melde__text has no height of
+     its own either -- past this if the text column ever needs more room than that. */
+  .vw-melde__card--with-map .vw-melde__map { flex: 1; aspect-ratio: auto; min-height: 330px; }
 }
 
 .vw-melde__heading {
@@ -518,11 +525,15 @@
    a preview: every click inside it opens the full map in a new tab (that's handled on the
    embedded page itself, not here), so this card needs no Leaflet instance or toggle UI of its
    own, unlike .vw-parktest__map above. Sized by aspect-ratio on mobile (stacked, nothing to
-   stretch against); flex+stretch takes over at 720px instead (see above), filling the row's
-   full height to match the text column exactly rather than an independent ratio. */
+   stretch against); flex+stretch takes over at 720px instead (see above), with its own
+   min-height there (not this aspect-ratio) providing the same ~20% uplift on that breakpoint. */
 .vw-melde__map {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  /* 20% taller than the previous 4/3 (height = 0.75 * width): 0.75 * 1.2 = 0.9 * width,
+     i.e. width/height = 1/0.9 = 10/9 -- same derivation this codebase already uses for
+     .vw-parktest__map's own aspect-ratio above (see that rule's comment). Only affects the
+     mobile/stacked layout -- the 720px+ with-map row has no aspect-ratio at all (see below). */
+  aspect-ratio: 10 / 9;
   flex-shrink: 0;
 }
 .vw-melde__map iframe {
