@@ -1536,9 +1536,11 @@
 .vw-parktest__note-trigger svg { width: 14px; height: 14px; margin-right: 4px; }
 .vw-parktest__note-trigger:hover,
 .vw-parktest__note-trigger:focus-visible { color: var(--color-primary); }
-/* Shared bubble chrome for both the "Berechnung" explanation and each criterion's own
-   value-legend popover below -- position-anchor stays per-instance inline (see above), only
-   the width differs (the criteria hints are much shorter one-liners). */
+/* Shared bubble chrome for the "Berechnung" explanation and each criteria GROUP's own combined
+   value-legend popover below -- position-anchor stays per-instance inline (see above). Width
+   widened from the original 220px (back when this held one criterion's single "Mögliche Werte:
+   ..." line) to fit a 3-line combined legend ("Label: values" per criterion in the group)
+   without excessive wrapping (2026-12-28). */
 [popover].vw-parktest__note-bubble,
 [popover].vw-parktest__criteria-bubble {
   position: absolute;
@@ -1560,21 +1562,67 @@
   letter-spacing: normal;
 }
 [popover].vw-parktest__note-bubble { width: 260px; }
-[popover].vw-parktest__criteria-bubble { width: 220px; }
-/* Small inline info icon next to a criterion's label (e.g. "Erreichbarkeit, Anfahrt"), same
-   "info" lucide icon as the Berechnung trigger above, just smaller to match the surrounding
-   --text-sm row. */
+[popover].vw-parktest__criteria-bubble { width: 240px; }
+/* One heading line ("Mögliche Werte") at the top of a group's combined popover, so the
+   per-criterion lines below it don't each need to repeat that phrase themselves (see
+   CRITERIA_HINTS's own comment in the controller for why the stored hint text is just the bare
+   value list, not a full sentence). Same uppercase/tracked/muted treatment as
+   .vw-parktest__criteria-group-label itself, just smaller -- reads as a sub-heading of the
+   bubble, not shouting over the lines it introduces. */
+.vw-parktest__criteria-bubble-title {
+  display: block;
+  font: 600 var(--text-xs) var(--font-body);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-label-muted);
+  margin-bottom: var(--space-2);
+}
+/* Label and values always on two separate lines, regardless of how long the label text is --
+   requested explicitly rather than leaving the line to wrap wherever "Label: values" happened
+   to run out of room, which read inconsistently (short labels wrapped the values differently
+   than long ones). Both spans get their own `display:block` instead of relying on wrapping, so
+   the break is always in the same place: right after the label, never mid-value. Label styled
+   like a small sub-heading per entry (bold, full-strength text color) since the bubble's base
+   color (.vw-parktest__criteria-bubble, above) is already the muted tone -- values inherit that
+   muted color unstyled, label needs the contrast to read as "what this line is about" rather
+   than blending into its own values line (2026-12-28). */
+.vw-parktest__criteria-bubble-item + .vw-parktest__criteria-bubble-item { margin-top: var(--space-2); }
+.vw-parktest__criteria-bubble-label { display: block; font-weight: 600; color: var(--color-text); }
+.vw-parktest__criteria-bubble-values { display: block; }
+/* Info icon next to a criteria GROUP's own label (e.g. "Lage & Erreichbarkeit") -- one per
+   group (two total), not one per criterion row any more (six total, replaced 2026-12-28: a UX
+   review flagged six 12px icons packed into an already-dense card as a touch-target/clutter
+   risk; the group's own combined "Mögliche Werte" popover below keeps the per-criterion
+   precision -- each line still names its own criterion -- while cutting the icon count from six
+   to two). Same "info" lucide icon as the Berechnung trigger above, just smaller to match the
+   surrounding --text-sm group label. */
 .vw-parktest__criteria-info {
+  position: relative; /* anchors ::before's enlarged hit area below */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
   background: transparent;
   padding: 0;
-  margin-left: 4px;
+  margin-left: 6px;
   cursor: pointer;
   color: var(--color-muted);
   vertical-align: -2px;
+}
+/* The icon itself stays a visually quiet 12px (matches the group label's own --text-sm) -- but
+   12px is still under the ~24x24 CSS px minimum WCAG 2.5.8 (AA) recommends for a tap target,
+   regardless of there now being only two of these instead of six. Rather than enlarging the
+   icon itself (which WOULD visually change the card), ::before adds a transparent, centered
+   28px square hit area via absolute positioning -- grows the clickable/tappable region without
+   shifting the icon's own size, position, or the surrounding label text at all. */
+.vw-parktest__criteria-info::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
 }
 .vw-parktest__criteria-info svg { width: 12px; height: 12px; }
 .vw-parktest__criteria-info:hover,

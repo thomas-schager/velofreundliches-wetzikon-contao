@@ -21,10 +21,10 @@
 {% if image %}
 <figure class="vw-feature-photo">
     <picture>
-        {% for source in image.sources %}
+        {% for source in image.inline.sources %}
             <source srcset="{{ source.srcset }}"{% if source.type %} type="{{ source.type }}"{% endif %}>
         {% endfor %}
-        <img class="vw-feature-photo__img" id="vw-fp-img-{{ data.id }}" src="{{ image.img.src }}" alt="{{ img_alt }}" loading="lazy" decoding="async">
+        <img class="vw-feature-photo__img" id="vw-fp-img-{{ data.id }}" src="{{ image.inline.img.src }}" alt="{{ img_alt }}" loading="lazy" decoding="async">
     </picture>
     <figcaption>
         {% if eyebrow %}<span class="vw-eyebrow">{{ eyebrow }}</span>{% endif %}
@@ -39,10 +39,10 @@
     <figure class="vw-lightbox__figure">
         <div class="vw-lightbox__img-wrap">
             <picture>
-                {% for source in image.sources %}
+                {% for source in image.full.sources %}
                     <source srcset="{{ source.srcset }}"{% if source.type %} type="{{ source.type }}"{% endif %}>
                 {% endfor %}
-                <img class="vw-lightbox__img" src="{{ image.img.src }}" alt="{{ img_alt }}">
+                <img class="vw-lightbox__img" src="{{ image.full.img.src }}" alt="{{ img_alt }}">
             </picture>
             <div class="vw-lightbox__zoom-controls">
                 <button type="button" class="vw-lightbox__zoom-btn" data-zoom="out" aria-label="Verkleinern">

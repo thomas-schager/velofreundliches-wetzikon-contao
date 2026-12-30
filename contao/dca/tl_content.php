@@ -120,7 +120,7 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_feature_photo'] =
     '{invisible_legend:hide},invisible,start,stop';
 
 $GLOBALS['TL_DCA']['tl_content']['palettes']['velo_park_test'] =
-    '{type_legend},type,velo_pt_title_tag,velo_pt_title,velo_lead;'.
+    '{type_legend},type,velo_pt_title,velo_pt_title_tag,velo_lead;'.
     '{highlights_legend},velo_pt_highlights;'.
     '{explanation_legend},velo_pt_explanation;'.
     '{note_legend},velo_pt_note;'.

@@ -84,22 +84,27 @@
 
             {% for group in criteria_groups %}
                 <div class="vw-parktest__criteria-group">
-                    <span class="vw-parktest__criteria-group-label">{{ group.label }}</span>
+                    <span class="vw-parktest__criteria-group-label">
+                        {{ group.label }}
+                        {% if group.legend %}
+                            <button type="button" class="vw-parktest__criteria-info vw-pt-info-trigger" id="vw-pt-crit-group-trigger-{{ data.id }}-{{ loop.index }}" popovertarget="vw-pt-crit-group-pop-{{ data.id }}-{{ loop.index }}" style="anchor-name: --vw-pt-crit-group-anchor-{{ data.id }}-{{ loop.index }};" aria-label="Mögliche Werte für {{ group.label }} anzeigen">
+                                <i data-lucide="info" width="12" height="12"></i>
+                            </button>
+                            <div id="vw-pt-crit-group-pop-{{ data.id }}-{{ loop.index }}" popover class="vw-parktest__criteria-bubble" style="position-anchor: --vw-pt-crit-group-anchor-{{ data.id }}-{{ loop.index }};">
+                                <strong class="vw-parktest__criteria-bubble-title">Mögliche Werte</strong>
+                                {% for c in group.legend %}
+                                    <div class="vw-parktest__criteria-bubble-item">
+                                        <span class="vw-parktest__criteria-bubble-label">{{ c.label }}</span>
+                                        <span class="vw-parktest__criteria-bubble-values">{{ c.hint }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </span>
                     <ul class="vw-parktest__criteria">
                         {% for c in group.items %}
                             {% if c.value %}
-                                <li>
-                                    <span>
-                                        {{ c.label }}
-                                        {% if c.hint %}
-                                            <button type="button" class="vw-parktest__criteria-info vw-pt-info-trigger" id="vw-pt-crit-trigger-{{ data.id }}-{{ c.key }}" popovertarget="vw-pt-crit-pop-{{ data.id }}-{{ c.key }}" style="anchor-name: --vw-pt-crit-anchor-{{ data.id }}-{{ c.key }};" aria-label="Mögliche Werte für {{ c.label }} anzeigen">
-                                                <i data-lucide="info" width="12" height="12"></i>
-                                            </button>
-                                            <div id="vw-pt-crit-pop-{{ data.id }}-{{ c.key }}" popover class="vw-parktest__criteria-bubble" style="position-anchor: --vw-pt-crit-anchor-{{ data.id }}-{{ c.key }};">{{ c.hint }}</div>
-                                        {% endif %}
-                                    </span>
-                                    <strong>{{ c.value }}</strong>
-                                </li>
+                                <li><span>{{ c.label }}</span><strong>{{ c.value }}</strong></li>
                             {% endif %}
                         {% endfor %}
                     </ul>

@@ -40,19 +40,23 @@ class VeloParkTestController extends AbstractContentElementController
     ];
 
     /**
-     * Legend text shown in each criterion's own info popover (template, .vw-parktest__criteria-info)
-     * -- hand-written rather than derived from CRITERIA_OPTIONS above, since the wording here uses
-     * an en dash ("50–100") the DCA's own option value ("50-100", a plain hyphen) doesn't carry,
-     * and deriving it would couple this user-facing text to option-value spelling changes that
-     * have nothing to do with it.
+     * Possible-values text for each criterion, shown in its GROUP's combined info popover
+     * (template, .vw-parktest__criteria-group-label) -- hand-written rather than derived from
+     * CRITERIA_OPTIONS above, since the wording here uses an en dash ("50–100") the DCA's own
+     * option value ("50-100", a plain hyphen) doesn't carry, and deriving it would couple this
+     * user-facing text to option-value spelling changes that have nothing to do with it.
+     * Deliberately just the bare value list ("gut, mittel, schlecht"), not a full "Mögliche
+     * Werte: ..." sentence -- the group popover lists several of these together, one per line
+     * with its own criterion label in front, and repeating "Mögliche Werte:" on every line would
+     * be redundant (one combined popover heading covers that once, see the template).
      */
     private const CRITERIA_HINTS = [
-        'velo_pt_crit_access' => 'Mögliche Werte: gut, mittel, schlecht',
-        'velo_pt_crit_steps_entrance' => 'Mögliche Werte: <50, 50–100, 100+',
-        'velo_pt_crit_steps_carts' => 'Mögliche Werte: <50, 50–100, 100+',
-        'velo_pt_crit_trailer_space' => 'Mögliche Werte: ja, knapp, nein',
-        'velo_pt_crit_free_spaces' => 'Mögliche Werte: ja, teils, nein',
-        'velo_pt_crit_weather' => 'Mögliche Werte: ja, wenige, nein',
+        'velo_pt_crit_access' => 'gut, mittel, schlecht',
+        'velo_pt_crit_steps_entrance' => '<50, 50–100, 100+',
+        'velo_pt_crit_steps_carts' => '<50, 50–100, 100+',
+        'velo_pt_crit_trailer_space' => 'ja, knapp, nein',
+        'velo_pt_crit_free_spaces' => 'ja, teils, nein',
+        'velo_pt_crit_weather' => 'ja, wenige, nein',
     ];
 
     protected function getResponse(FragmentTemplate $template, ContentModel $model, Request $request): Response
@@ -75,22 +79,16 @@ class VeloParkTestController extends AbstractContentElementController
         /* Two groups, agreed with the user: "getting there" vs. "the parking spot itself" --
            see the design-tokens repo discussion for the reasoning behind this particular split. */
         $template->set('criteria_groups', [
-            [
-                'label' => 'Lage & Erreichbarkeit',
-                'items' => [
-                    $this->criteriaItem('velo_pt_crit_access', 'Erreichbarkeit, Anfahrt', $model->velo_pt_crit_access),
-                    $this->criteriaItem('velo_pt_crit_steps_entrance', 'Schritte bis zum Eingang', $model->velo_pt_crit_steps_entrance),
-                    $this->criteriaItem('velo_pt_crit_steps_carts', 'Schritte bis zu den Einkaufswagen', $model->velo_pt_crit_steps_carts),
-                ],
-            ],
-            [
-                'label' => 'Vor Ort',
-                'items' => [
-                    $this->criteriaItem('velo_pt_crit_trailer_space', 'Platz für Veloanhänger & Cargobikes', $model->velo_pt_crit_trailer_space),
-                    $this->criteriaItem('velo_pt_crit_free_spaces', 'Ausreichend Plätze während Stosszeiten', $model->velo_pt_crit_free_spaces),
-                    $this->criteriaItem('velo_pt_crit_weather', 'Wettergeschützte Velo-Parkplätze', $model->velo_pt_crit_weather),
-                ],
-            ],
+            $this->criteriaGroup('Lage & Erreichbarkeit', [
+                $this->criteriaItem('velo_pt_crit_access', 'Erreichbarkeit, Anfahrt', $model->velo_pt_crit_access),
+                $this->criteriaItem('velo_pt_crit_steps_entrance', 'Schritte bis zum Eingang', $model->velo_pt_crit_steps_entrance),
+                $this->criteriaItem('velo_pt_crit_steps_carts', 'Schritte bis zu den Einkaufswagen', $model->velo_pt_crit_steps_carts),
+            ]),
+            $this->criteriaGroup('Vor Ort', [
+                $this->criteriaItem('velo_pt_crit_trailer_space', 'Platz für Veloanhänger & Cargobikes', $model->velo_pt_crit_trailer_space),
+                $this->criteriaItem('velo_pt_crit_free_spaces', 'Ausreichend Plätze während Stosszeiten', $model->velo_pt_crit_free_spaces),
+                $this->criteriaItem('velo_pt_crit_weather', 'Wettergeschützte Velo-Parkplätze', $model->velo_pt_crit_weather),
+            ]),
         ]);
 
         $template->set('address', $model->velo_pt_address);
@@ -123,12 +121,13 @@ class VeloParkTestController extends AbstractContentElementController
     }
 
     /**
-     * Builds one .vw-parktest__criteria row's template data, including its own info-popover
-     * legend (null when the field has no CRITERIA_HINTS entry, which the template treats as
-     * "no icon for this row"). $field also becomes part of that row's trigger/popover id and
-     * anchor-name in the template, alongside the content element's own id -- see
-     * .vw-parktest__criteria-info in site.css for why both are needed (not just the content
-     * element id) to keep every criterion's own anchor unique within one card.
+     * Builds one .vw-parktest__criteria row's template data. 'hint' (null when the field has no
+     * CRITERIA_HINTS entry) is the bare possible-values text for this one criterion -- not
+     * rendered on the row itself, only collected into its GROUP's own combined legend below (see
+     * criteriaGroup()). $field also becomes part of that group popover's trigger/popover id and
+     * anchor-name in the template, alongside the content element's own id and the group's index
+     * -- see .vw-parktest__criteria-group-label in site.css for why both are needed (not just
+     * the content element id) to keep each group's own anchor unique within one card.
      */
     private function criteriaItem(string $field, string $label, string $value): array
     {
@@ -137,6 +136,29 @@ class VeloParkTestController extends AbstractContentElementController
             'label' => $label,
             'value' => $this->fieldLabel($field, $value),
             'hint' => self::CRITERIA_HINTS[$field] ?? null,
+        ];
+    }
+
+    /**
+     * Groups criteria items under one label and precomputes which of them belong in this
+     * group's own combined "Mögliche Werte" popover (template, one info icon per group, placed
+     * right after the group label -- not one icon per criterion any more, see 2026-12-28). Only
+     * items that are both actually displayed (a value is set) AND have a hint entry qualify --
+     * the group popover should never mention a criterion this report doesn't even show a row
+     * for, and listing it without its possible values would make for a confusing, label-only
+     * line. Computed once here rather than re-filtering group.items in Twig on every render.
+     */
+    private function criteriaGroup(string $label, array $items): array
+    {
+        $legend = array_values(array_filter(
+            $items,
+            static fn (array $item): bool => '' !== $item['value'] && null !== $item['hint'],
+        ));
+
+        return [
+            'label' => $label,
+            'items' => $items,
+            'legend' => $legend,
         ];
     }
 }

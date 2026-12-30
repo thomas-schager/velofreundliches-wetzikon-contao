@@ -88,6 +88,16 @@ class CommentListLabel
      * vendor's own prefix wraps $arrRow['name'] in a mailto link with no fallback, which rendered
      * as an empty, invisible link with nothing before the dash once a comment had no name at all.
      *
+     * Name and email are both bumped up to 14px (list default is ~12px) -- a UX review flagged
+     * that the two pieces of info an admin scans for first when triaging a comment (who, and how
+     * to reach them) were the same visual weight as the date/IP metadata after them. Deliberately
+     * the same size as each other, no bold -- bold on the name alone was tried first but dropped,
+     * since at a glance it read as a status signal (like the badges below) rather than plain
+     * emphasis. Email itself is now also a mailto: link (tl_comments.email is 'mandatory'=>true,
+     * so this is always present) rather than plain text, for the same reason listComments()'s own
+     * vendor markup already links the name -- except that link is replaced wholesale by this
+     * method (see above), so the mailto: behaviour has to be re-added here (2026-12-30).
+     *
      * Everything AFTER that <br> (the parent-link "title" -- which source/content-type switch,
      * DB lookup and the 'listComments' hook all build, see tl_comments::listComments()) is kept
      * completely untouched: only this class's own vendor-call site would need updating if that
@@ -100,8 +110,10 @@ class CommentListLabel
         $date = Date::parse(Config::get('datimFormat'), (int) $row['date']);
         $ip = StringUtil::specialchars((string) $row['ip']);
 
-        $prefix = ($name !== '' ? StringUtil::specialchars($name) : 'Anonym')
-            .' ('.$email.') – '.$date.' – IP '.$ip;
+        $namePart = '<span style="font-size:14px;">'.($name !== '' ? StringUtil::specialchars($name) : 'Anonym').'</span>';
+        $emailPart = '<a href="mailto:'.$email.'" style="font-size:14px;">'.$email.'</a>';
+
+        $prefix = $namePart.' ('.$emailPart.') – '.$date.' – IP '.$ip;
 
         $replaced = preg_replace(
             '/(<div class="cte_type [^"]*">).*?(<br>)/s',
@@ -166,7 +178,15 @@ class CommentListLabel
         // states) -- this is a plain "FYI" indicator, not a workflow state an admin needs to see
         // either way of, and most comments will never have one, so a "Keine Antwort" pill on
         // every single row would mostly just be noise.
-        $reply = $hasReply ? $this->pill('↩ Mit Antwort', '#e6efe0', '#225210') : '';
+        // Blue (#eef4ff/#1a4a9a), not the same green as "E-Mail bestätigt" above -- a UX review
+        // flagged the shared green as a collision between two different kinds of signal (a
+        // validation state that passed a gate vs. a plain FYI note), making the two pills harder
+        // to tell apart at a scan. Reused rather than invented: this is the exact blue this
+        // project's own design docs (VeloWetzikon_Design_Tokens/design-system/
+        // contao-implementation.html) already use for neutral/informational "template" badges,
+        // so "has a reply" gets a color that already means "just FYI" elsewhere in this design
+        // system, not a new one-off token (2026-12-30).
+        $reply = $hasReply ? $this->pill('↩ Mit Antwort', '#eef4ff', '#1a4a9a') : '';
 
         return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;">'.$email.$pub.$reply.'</div>';
     }
@@ -200,6 +220,15 @@ class CommentListLabel
      * published state -- now that the badges below carry that color signal instead, having both
      * would be redundant and, since they're not always the same color scheme, confusing.
      *
+     * It also strips the approved/pending/replied status icon that comments-bundle's own CSS
+     * (comments.min.css) paints as a background-image on ".cte_type.published"/".unpublished"/
+     * ".published.replied" -- same reasoning as the color override above: the badges below are
+     * now the one place that state is shown, so a second, redundant icon baked into the row's
+     * background was flagged by a UX review as visual noise rather than information (2026-12-30).
+     * padding-left is reset alongside it -- comments-bundle reserves 30px there purely to make
+     * room for that icon (see its own ".cte_type{padding-left:30px}" rule), so leaving it in place
+     * once the icon is gone would just be a dead gap in front of the name.
+     *
      * The <script> has two jobs, both scoped to clicks on this table's one toggle link
      * (act=toggle&field=published -- tl_comments has no other toggleable field, see
      * DefaultOperationsListener::getToggleField()):
@@ -226,6 +255,9 @@ class CommentListLabel
             .cte_type, .cte_type a,
             .cte_type.published, .cte_type.published a,
             .cte_type.unpublished, .cte_type.unpublished a { color: #000 !important; }
+            .cte_type.published,
+            .cte_type.unpublished,
+            .cte_type.published.replied { background-image: none !important; padding-left: 6px !important; }
             </style>
             <script>
             (function () {

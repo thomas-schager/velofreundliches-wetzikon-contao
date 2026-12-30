@@ -152,6 +152,13 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 p { margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
 
+/* Heading scale reference, kept in sync here: VeloWetzikon_Design_Tokens/design-system/
+   contao-implementation.html#typography documents every tier below (h1-h6, plus the scoped
+   .vw-heading h1/h2 and bare h1:not(.vw-hero__title) overrides further down this file) with its
+   actual current px value and why it's its own tier. Check that page before changing any
+   heading's size here -- three separate rounds of "now a different heading looks wrong"
+   happened in succession (2026-12-27/28) specifically because a change to one tier's size was
+   shipped without checking what else numerically matched it beforehand. */
 h1, h2, h3, h4, h5, h6 {
   margin: 0;
   font-family: var(--font-display);

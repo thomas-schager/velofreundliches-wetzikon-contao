@@ -20,15 +20,14 @@ use Symfony\Component\HttpFoundation\Response;
 class VeloFeaturePhotoController extends AbstractContentElementController
 {
     /**
-     * Same 2400x2400 box as VeloGalleryController's "full" size (and the same reasoning): this
-     * single photo is shown both inline (.vw-feature-photo img, 16:9 object-fit:cover) and at
-     * full size in the same .vw-lightbox component the gallery itself uses, so one generous box
-     * covers both without ever serving the uploaded original outright (box mode never upscales,
-     * so a smaller upload just passes through untouched). avif/webp ahead of plain jpeg/png --
-     * quality for all three comes from the site-wide config.yaml knob (avif 65 / webp 82 /
-     * jpeg 85, config/config.yaml, 2026-11-29), not set per element.
+     * Used for the lightbox only -- a visitor can open this at full viewport size on a large
+     * retina monitor, so it gets the same generous 2400x2400 box as VeloGalleryController's own
+     * "full" size (box mode never upscales, so a smaller upload just passes through untouched).
+     * avif/webp ahead of plain jpeg/png -- quality for all three comes from the site-wide
+     * config.yaml knob (avif 65 / webp 82 / jpeg 85, config/config.yaml, 2026-11-29), not set
+     * per element.
      */
-    private function pictureConfig(): PictureConfiguration
+    private function fullPictureConfig(): PictureConfiguration
     {
         return (new PictureConfiguration())
             ->setSize(
@@ -36,6 +35,33 @@ class VeloFeaturePhotoController extends AbstractContentElementController
                     (new ResizeConfiguration())
                         ->setWidth(2400)
                         ->setHeight(2400)
+                        ->setMode(ResizeConfiguration::MODE_BOX)
+                )
+            )
+            ->setFormats([
+                PictureConfiguration::FORMAT_DEFAULT => ['avif', 'webp', PictureConfiguration::FORMAT_DEFAULT],
+            ])
+        ;
+    }
+
+    /**
+     * Used for the inline .vw-feature-photo figure (the 2-up grid tile, 16:9 object-fit:cover)
+     * -- until 2026-12-30 this reused fullPictureConfig()'s 2400x2400 box for both contexts, but
+     * the grid tile only ever renders at roughly half of .vw-container's 1336px content width
+     * (1400px --max-w minus 2x32px --gutter) minus the column gap, i.e. ~650px -- a UX review
+     * flagged serving a 2400px-wide image into a ~650px slot (close to 4x more pixel area than
+     * even 2x retina needs) as unnecessary payload, doubled since these are typically placed in
+     * pairs. 1400px comfortably covers 2x retina at that rendered width with real headroom, same
+     * "box mode never upscales" safety as the full size above.
+     */
+    private function inlinePictureConfig(): PictureConfiguration
+    {
+        return (new PictureConfiguration())
+            ->setSize(
+                (new PictureConfigurationItem())->setResizeConfig(
+                    (new ResizeConfiguration())
+                        ->setWidth(1400)
+                        ->setHeight(1400)
                         ->setMode(ResizeConfiguration::MODE_BOX)
                 )
             )
@@ -67,12 +93,19 @@ class VeloFeaturePhotoController extends AbstractContentElementController
 
             if (null !== $file) {
                 $studio = $this->container->get(Studio::class);
-                $figure = $studio->createFigureBuilder()->fromFilesModel($file)->setSize($this->pictureConfig())->buildIfResourceExists();
+                $inline = $studio->createFigureBuilder()->fromFilesModel($file)->setSize($this->inlinePictureConfig())->buildIfResourceExists();
+                $full = $studio->createFigureBuilder()->fromFilesModel($file)->setSize($this->fullPictureConfig())->buildIfResourceExists();
 
-                if (null !== $figure) {
+                if (null !== $inline && null !== $full) {
                     $image = [
-                        'img' => $figure->getImage()->getImg(),
-                        'sources' => $figure->getImage()->getSources(),
+                        'inline' => [
+                            'img' => $inline->getImage()->getImg(),
+                            'sources' => $inline->getImage()->getSources(),
+                        ],
+                        'full' => [
+                            'img' => $full->getImage()->getImg(),
+                            'sources' => $full->getImage()->getSources(),
+                        ],
                     ];
                 }
             }
