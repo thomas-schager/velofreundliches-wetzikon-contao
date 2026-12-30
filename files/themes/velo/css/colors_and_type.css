@@ -152,6 +152,24 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 p { margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
 
+/* Native rich-text image captions (e.g. a TinyMCE-inserted image via the "addImage" field on a
+   text content element -- see core's content_element/text.html.twig <figure>/<figcaption>) had
+   no styling at all before this, rendering as plain body-size black text with zero visual
+   distinction from a real paragraph right below the image. Muted + smaller than body copy,
+   same color/size pairing as every other secondary/meta text in this codebase (e.g.
+   .vw-hero__stat-label, .vw-feature-photo__text) rather than a new one-off value -- documented
+   as its own text style in VeloWetzikon_Design_Tokens/design-system/contao-implementation.html
+   #typography, next to h1-h6/.vw-eyebrow, since this is a bare-tag default with no CSS class of
+   its own to badge there otherwise (2026-12-30). Component-specific figcaptions that already set
+   their own color/size on child elements (.vw-feature-photo, see site.css) are unaffected --
+   explicit values on those children win over this inherited default regardless of specificity. */
+figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--lh-normal);
+  color: var(--color-text-muted);
+}
+
 /* Heading scale reference, kept in sync here: VeloWetzikon_Design_Tokens/design-system/
    contao-implementation.html#typography documents every tier below (h1-h6, plus the scoped
    .vw-heading h1/h2 and bare h1:not(.vw-hero__title) overrides further down this file) with its

@@ -15,7 +15,22 @@ declare(strict_types=1);
 // or "Automatisch" deliberately, same as any other Contao default. Custom velo_* elements never
 // expose this field (each handles its own image sizing in PHP, e.g. VeloHeroController), so
 // this only ever reaches genuinely native usage.
-$GLOBALS['TL_DCA']['tl_content']['fields']['size']['default'] = '3';
+//
+// Must be the full [width, height, sizeId] array, not a bare sizeId string -- found 2026-12-30
+// while investigating why a test page's inserted image still ended up with no size at all
+// despite this default already being in place since 2026-11-27. DC_Table::edit() only
+// serialize()s this default when it's already a PHP array (see its "is_array($default) ?
+// serialize($default) : $default" line, drivers/DC_Table.php); a bare string like the '3' this
+// used to be is handed to the ImageSize widget as-is, which then does "if (!is_array($this->
+// varValue)) { $this->varValue = array($this->varValue); }" -- turning '3' into ['3'], a
+// *1-element* array. The widget reads the sizeId to pre-select from index [2] of that array,
+// which doesn't exist on a 1-element array, so the dropdown actually renders on its blank
+// "Automatisch" option, not on "Inhaltsbild (AVIF/WebP)" -- an editor who never touches that
+// field still saves whatever that blank option's value is (empty), i.e. exactly the original
+// bug this default was meant to prevent. A real 3-element array here lets DC_Table serialize()
+// it the same way a saved record already stores it, so the widget's $this->varValue[2] lookup
+// actually finds '3' and pre-selects the right option.
+$GLOBALS['TL_DCA']['tl_content']['fields']['size']['default'] = array('', '', '3');
 
 // ============================================================
 // Palettes for custom Velo content elements
